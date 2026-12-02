@@ -73,15 +73,26 @@ export type ListJuros = [
   },
 ];
 
+export type ExpensesGraphicsCategoryType = {
+  id: number;
+  x: string;
+  y: number;
+  color: string;
+};
+
 export type ExpensesGraphicsType = {
-  categories: [
-    {
-      x: string;
-      y: number;
-      color: string;
-    },
-  ];
+  categories: ExpensesGraphicsCategoryType[];
   total_expenses: number;
+};
+
+export type MovementsByCategoryType = {
+  total: number;
+  movements: {
+    id: number;
+    name: string;
+    value: number | string;
+    date: string;
+  }[];
 };
 
 export type FeesByMonthType = {
