@@ -43,7 +43,13 @@ export default function Graficos() {
       <MenuMobile />
       <Menu />
 
-      <Flex flexDir={"column"} w={"full"} mr={"18px"}>
+      <Flex
+        flexDir={"column"}
+        w={"full"}
+        mr={"18px"}
+        overflow={"auto"}
+        css={ScrollBarcss}
+      >
         <Text
           fontSize={{ base: "lg", md: "xl", lg: "2xl" }}
           fontWeight={"bold"}
