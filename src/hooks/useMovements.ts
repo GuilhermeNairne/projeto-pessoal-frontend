@@ -3,6 +3,7 @@ import { useQueryClient } from "react-query";
 import { FiltrosMovementsType } from "@/componnents/financial/filtros";
 import {
   ExpensesByMonthType,
+  MovementsByCategoryType,
   MovementsPaginaionType,
   MovementsType,
 } from "@/types/financial-types";
@@ -91,11 +92,28 @@ export function useMovements() {
     return result;
   }
 
+  async function listMovementsByCategory(
+    panel_id: number,
+    category_id: number,
+    month: number,
+    year: number,
+  ) {
+    const result = await api.get<MovementsByCategoryType>(
+      `financial-movement/by-category/${panel_id}`,
+      {
+        params: { category_id, month, year },
+      },
+    );
+
+    return result.data;
+  }
+
   return {
     createMovement,
     deleteMovement,
     listMovements,
     listExpensesByMonth,
+    listMovementsByCategory,
     updateMovement,
   };
 }

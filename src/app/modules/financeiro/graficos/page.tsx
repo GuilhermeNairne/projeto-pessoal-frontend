@@ -158,6 +158,7 @@ export default function Graficos() {
               painelSelecionado={painelSelecionado.id_panel}
               mesAtual={mesAtual}
               anoAtual={anoAtual}
+              mostrarMovimentosCategoria
             />
 
             <GraficoSalarioDespesas

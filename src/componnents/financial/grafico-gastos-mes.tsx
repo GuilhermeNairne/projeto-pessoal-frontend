@@ -1,4 +1,5 @@
 import { usePanels } from "@/hooks/usePanels";
+import { ExpensesGraphicsCategoryType } from "@/types/financial-types";
 import {
   Box,
   Center,
@@ -12,15 +13,22 @@ import { useState } from "react";
 import { useQuery } from "react-query";
 import { VictoryPie, VictoryTheme } from "victory";
 import { FiltroMes } from "./filtro-mes";
+import { MovimentosCategoria } from "./movimentos-categoria";
 
 type Props = {
   painelSelecionado: number;
   // Quando informados, o mês é controlado por fora e o filtro interno não aparece
   mesAtual?: number;
   anoAtual?: number;
+  // Permite clicar numa categoria para ver as movimentações dela no mês
+  mostrarMovimentosCategoria?: boolean;
 };
 
-export function GraficoGastosMes({ painelSelecionado, ...props }: Props) {
+export function GraficoGastosMes({
+  painelSelecionado,
+  mostrarMovimentosCategoria: mostrarMovimentosCategoriaProp = false,
+  ...props
+}: Props) {
   const { expensesGraphics } = usePanels();
   const [anoInterno, setAnoInterno] = useState(new Date().getFullYear());
   const [mesInterno, setMesInterno] = useState(new Date().getMonth() + 1);
@@ -31,15 +39,58 @@ export function GraficoGastosMes({ painelSelecionado, ...props }: Props) {
   const pieSize = useBreakpointValue({ base: 260, md: 350 }) ?? 350;
   const pieInnerRadius = useBreakpointValue({ base: 50, md: 80 }) ?? 80;
 
+  // A seleção fica guardada junto com o painel/mês em que foi feita, assim
+  // ela some sozinha quando o usuário troca de painel ou de mês
+  const contextoAtual = `${painelSelecionado}-${mesAtual}-${anoAtual}`;
+  const [selecao, setSelecao] = useState<{
+    contexto: string;
+    categoriaId: number;
+  } | null>(null);
+  const [categoriaHoverId, setCategoriaHoverId] = useState<number | null>(
+    null,
+  );
+
   const {
     data: expensesGraphicsData,
-    refetch: refetchGraphics,
     isLoading: isLoadingGraphics,
   } = useQuery({
     queryKey: ["graphics", mesAtual, anoAtual, painelSelecionado],
     queryFn: async () =>
       expensesGraphics(painelSelecionado ?? 0, mesAtual, anoAtual),
   });
+
+  // Só habilita quando a API devolve o id das categorias (evita selecionar a
+  // categoria errada caso o front seja publicado antes do back-end)
+  const mostrarMovimentosCategoria =
+    mostrarMovimentosCategoriaProp &&
+    !!expensesGraphicsData?.categories.every(
+      (categoria) => typeof categoria.id === "number",
+    );
+
+  const categoriaSelecionada =
+    mostrarMovimentosCategoria && selecao?.contexto === contextoAtual
+      ? expensesGraphicsData?.categories.find(
+          (categoria) => categoria.id === selecao.categoriaId,
+        )
+      : undefined;
+
+  const categoriaDestacadaId = categoriaHoverId ?? categoriaSelecionada?.id;
+
+  function alternarCategoria(categoria: ExpensesGraphicsCategoryType) {
+    if (!mostrarMovimentosCategoria) return;
+
+    setSelecao(
+      categoriaSelecionada?.id === categoria.id
+        ? null
+        : { contexto: contextoAtual, categoriaId: categoria.id },
+    );
+  }
+
+  function opacidadeCategoria(id: number) {
+    return categoriaDestacadaId === undefined || categoriaDestacadaId === id
+      ? 1
+      : 0.35;
+  }
 
   return (
     <Box>
@@ -96,8 +147,36 @@ export function GraficoGastosMes({ painelSelecionado, ...props }: Props) {
                     },
                     data: {
                       fill: ({ datum }) => datum.color,
+                      opacity: ({ datum }) => opacidadeCategoria(datum.id),
+                      cursor: mostrarMovimentosCategoria
+                        ? "pointer"
+                        : "default",
+                      transition: "opacity 0.2s",
                     },
                   }}
+                  events={
+                    mostrarMovimentosCategoria
+                      ? [
+                          {
+                            target: "data",
+                            eventHandlers: {
+                              onClick: (_event, { datum }) => {
+                                alternarCategoria(datum);
+                                return [];
+                              },
+                              onMouseOver: (_event, { datum }) => {
+                                setCategoriaHoverId(datum.id);
+                                return [];
+                              },
+                              onMouseOut: () => {
+                                setCategoriaHoverId(null);
+                                return [];
+                              },
+                            },
+                          },
+                        ]
+                      : undefined
+                  }
                   data={expensesGraphicsData?.categories}
                 />
 
@@ -127,6 +206,7 @@ export function GraficoGastosMes({ painelSelecionado, ...props }: Props) {
                 overflowX="hidden"
                 w={{ base: "100%", md: "250px" }}
                 maxW={{ base: `${pieSize}px`, md: "250px" }}
+                flexShrink={0}
                 sx={{
                   "::-webkit-scrollbar": {
                     display: "none",
@@ -137,7 +217,30 @@ export function GraficoGastosMes({ painelSelecionado, ...props }: Props) {
               >
                 {expensesGraphicsData?.categories
                   ? expensesGraphicsData.categories.map((item) => (
-                      <HStack key={item.x} w={"100%"}>
+                      <HStack
+                        key={item.id ?? item.x}
+                        w={"100%"}
+                        cursor={
+                          mostrarMovimentosCategoria ? "pointer" : "default"
+                        }
+                        opacity={
+                          mostrarMovimentosCategoria
+                            ? opacidadeCategoria(item.id)
+                            : 1
+                        }
+                        transition={"opacity 0.2s"}
+                        onClick={() => alternarCategoria(item)}
+                        onMouseEnter={
+                          mostrarMovimentosCategoria
+                            ? () => setCategoriaHoverId(item.id)
+                            : undefined
+                        }
+                        onMouseLeave={
+                          mostrarMovimentosCategoria
+                            ? () => setCategoriaHoverId(null)
+                            : undefined
+                        }
+                      >
                         <Box
                           flexShrink={0}
                           borderRadius="5px"
@@ -161,6 +264,32 @@ export function GraficoGastosMes({ painelSelecionado, ...props }: Props) {
                     ))
                   : null}
               </Stack>
+
+              {mostrarMovimentosCategoria ? (
+                <Box
+                  mt={{ base: 6, md: "20px" }}
+                  ml={{ base: 0, md: 10 }}
+                  flex={{ md: 1 }}
+                  minW={0}
+                  w={{ base: "100%", md: "auto" }}
+                  maxW={{ base: "100%", md: "600px" }}
+                >
+                  {categoriaSelecionada ? (
+                    <MovimentosCategoria
+                      painelSelecionado={painelSelecionado}
+                      categoria={categoriaSelecionada}
+                      mesAtual={mesAtual}
+                      anoAtual={anoAtual}
+                      onClose={() => setSelecao(null)}
+                    />
+                  ) : (
+                    <Text color={"text.muted"} fontSize={"sm"}>
+                      Clique em uma categoria para ver as movimentações do
+                      mês.
+                    </Text>
+                  )}
+                </Box>
+              ) : null}
             </Box>
           )}
         </Stack>
