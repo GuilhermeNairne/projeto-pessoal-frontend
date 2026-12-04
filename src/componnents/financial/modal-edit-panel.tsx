@@ -55,6 +55,7 @@ export function EditPanelModal({
       panel: panelValues.panel,
       value: maskCurrencyInput(
         String(Math.round(Number(panelValues.value) * 100)),
+        true,
       ),
     },
     enableReinitialize: true,
@@ -136,7 +137,7 @@ export function EditPanelModal({
               mt="20px"
               value={String(values.value)}
               onChange={(e) =>
-                setFieldValue("value", maskCurrencyInput(e.target.value))
+                setFieldValue("value", maskCurrencyInput(e.target.value, true))
               }
             />
           </Stack>
