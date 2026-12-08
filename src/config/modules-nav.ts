@@ -7,6 +7,7 @@ export const modulesNav: {
   nome: string;
   descricao: string;
   icon: IconType;
+  iconSize?: number;
   moduleKey: ModuleKey;
   rota: string;
 }[] = [
@@ -14,6 +15,7 @@ export const modulesNav: {
     nome: "Financeiro",
     descricao: "Contas, lançamentos e gráficos",
     icon: MdOutlineAttachMoney,
+    iconSize: 8,
     moduleKey: "financeiro",
     rota: "modules/financeiro",
   },

@@ -274,7 +274,13 @@ export default function Home() {
                     }}
                   >
                     <HStack gap={4} minW={0}>
-                      <Icon as={item.icon} boxSize={6} color={"text.primary"} />
+                      <Flex w={8} flexShrink={0} justify={"center"}>
+                        <Icon
+                          as={item.icon}
+                          boxSize={item.iconSize ?? 6}
+                          color={"text.primary"}
+                        />
+                      </Flex>
 
                       <Box textAlign={"left"} minW={0}>
                         <Text
