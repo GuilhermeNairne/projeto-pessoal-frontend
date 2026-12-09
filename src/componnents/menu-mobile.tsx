@@ -39,6 +39,7 @@ import {
   Switch,
   Text,
   VStack,
+  useColorMode,
   useDisclosure,
 } from "@chakra-ui/react";
 
@@ -134,6 +135,7 @@ export function MenuMobile() {
   const pathname = usePathname();
   const { isOpen, onOpen, onClose } = useDisclosure();
   const { signOut, user } = useAuthContext();
+  const { colorMode, toggleColorMode } = useColorMode();
   const opcoesMenu = menuOpcoes.filter((item) =>
     hasModuleAccess(user, item.moduleKey),
   );
@@ -386,7 +388,12 @@ export function MenuMobile() {
                     Modo escuro
                   </Text>
                 </Box>
-                <Switch color="blackAlpha.600" size="md" />
+                <Switch
+                  isChecked={colorMode === "dark"}
+                  onChange={toggleColorMode}
+                  color="blackAlpha.600"
+                  size="md"
+                />
               </Box>
             </Flex>
           </DrawerBody>
