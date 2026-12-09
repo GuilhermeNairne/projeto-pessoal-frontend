@@ -42,7 +42,7 @@ export function usePanels() {
   async function editPanel(values: EditPanelType) {
     const result = await api.patch(`financial-panel/update/${values.id}`, {
       name: values.panel,
-      initial_value: parseCurrencyInput(values.value),
+      initial_value: parseCurrencyInput(values.value, true),
     });
 
     return result;

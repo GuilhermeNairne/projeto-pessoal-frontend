@@ -5,9 +5,8 @@ export function formatarValorBR(valor: number | string | undefined) {
     : numero?.toLocaleString("pt-BR", { minimumFractionDigits: 2 });
 }
 
-export function maskCurrencyInput(valor: string) {
-  const digitos = valor.replace(/\D/g, "");
-  const numero = Number(digitos) / 100;
+export function maskCurrencyInput(valor: string, permiteNegativo = false) {
+  const numero = parseCurrencyInput(valor, permiteNegativo);
 
   return numero.toLocaleString("pt-BR", {
     style: "currency",
@@ -15,8 +14,9 @@ export function maskCurrencyInput(valor: string) {
   });
 }
 
-export function parseCurrencyInput(valor: string) {
+export function parseCurrencyInput(valor: string, permiteNegativo = false) {
   const digitos = valor.replace(/\D/g, "");
+  const numero = Number(digitos) / 100;
 
-  return Number(digitos) / 100;
+  return permiteNegativo && valor.includes("-") ? -numero : numero;
 }
