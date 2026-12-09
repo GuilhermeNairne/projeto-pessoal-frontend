@@ -1,36 +1,37 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import { useFormik } from "formik";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/hooks/useAuth";
-import { GrLinkNext } from "react-icons/gr";
-import { CiCircleCheck } from "react-icons/ci";
-import { MdOutlineEmail } from "react-icons/md";
-import { RiLockPasswordLine, RiShieldKeyholeLine } from "react-icons/ri";
-import { FaRegEye, FaRegEyeSlash } from "react-icons/fa";
-import { FirstScreen } from "@/componnents/auth/first-screen";
-import { DefaultButton } from "@/componnents/default-button";
-import {
-  recoveryEmailSchema,
-  recoveryCodeSchema,
-  recoveryNewPasswordSchema,
-} from "@/schemas/auth.schema";
-
+import { FiCheck } from "react-icons/fi";
 import {
   Box,
   Flex,
   HStack,
   Icon,
   Input,
-  InputGroup,
-  InputLeftElement,
-  InputRightElement,
   Link,
   Stack,
   Text,
   useToast,
 } from "@chakra-ui/react";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  recoveryEmailSchema,
+  recoveryCodeSchema,
+  recoveryNewPasswordSchema,
+} from "@/schemas/auth.schema";
+import {
+  AUTH_CORES,
+  AuthBotao,
+  AuthErro,
+  AuthInput,
+  AuthInputSenha,
+  AuthLayout,
+  AuthRodape,
+  AuthTitulo,
+  authEstiloInput,
+} from "@/componnents/auth/auth-layout";
 
 type Step = "email" | "code" | "newPassword" | "success";
 
@@ -45,7 +46,6 @@ export default function RecuperarSenha() {
 
   const [step, setStep] = useState<Step>("email");
   const [isLoading, setIsLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [recoveryEmail, setRecoveryEmail] = useState("");
   const codeInputsRef = useRef<Array<HTMLInputElement | null>>([]);
 
@@ -174,299 +174,200 @@ export default function RecuperarSenha() {
     }
   }
 
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    if (step === "email") return emailForm.handleSubmit(event);
+    if (step === "code") return codeForm.handleSubmit(event);
+    if (step === "newPassword") return passwordForm.handleSubmit(event);
+
+    event.preventDefault();
+    router.push("/login");
+  }
+
   return (
-    <Flex
-      flexDir={{ base: "column", lg: "row" }}
-      w={"full"}
-      h={"full"}
-      p={{ base: 4, md: 6, lg: 10 }}
-      bg={"surface.canvas"}
-    >
-      <FirstScreen />
-
-      <Flex
-        w={{ base: "100%", lg: "60%" }}
-        h={"full"}
-        px={{ base: 4, sm: 8, md: 16, lg: 20, xl: 60 }}
-        py={{ base: 10, lg: 0 }}
-        justifyContent={"center"}
-        flexDir={"column"}
-        overflowY={"auto"}
-      >
-        <Box
-          w="50px"
-          h="50px"
-          bg="linear-gradient(135deg, #4473C1 0%, #20365B 100%)"
-          borderRadius={5}
-          display={"flex"}
-          justifyContent={"center"}
-          alignItems={"center"}
-          boxShadow={"md"}
-          _hover={{
-            transform: "scale(1.03)",
-          }}
-        >
-          <Icon
-            as={step === "success" ? CiCircleCheck : RiShieldKeyholeLine}
-            boxSize={8}
-            color={"white"}
+    <AuthLayout onSubmit={handleFormSubmit}>
+      {step === "email" && (
+        <>
+          <AuthTitulo
+            titulo="Esqueceu sua senha?"
+            subtitulo="Informe seu e-mail para receber um código de verificação"
           />
-        </Box>
 
-        {step === "email" && (
-          <>
-            <Text fontSize={{ base: "2xl", md: "3xl" }} fontWeight={"bold"} mt={2}>
-              Esqueceu sua senha?
-            </Text>
-            <Text fontSize={{ base: "md", md: "lg" }} color={"text.muted"}>
-              Informe seu e-mail para receber um código de verificação
-            </Text>
+          <Box mt={10}>
+            <AuthInput
+              name="email"
+              type="email"
+              autoComplete="email"
+              aria-label="E-mail"
+              placeholder="E-mail"
+              value={emailForm.values.email}
+              onChange={emailForm.handleChange}
+              onBlur={emailForm.handleBlur}
+              isInvalid={!!(emailForm.touched.email && emailForm.errors.email)}
+            />
+            <AuthErro>
+              {emailForm.touched.email && emailForm.errors.email}
+            </AuthErro>
+          </Box>
 
-            <Stack mt={{ base: 8, md: 12, lg: 20 }}>
-              <Text fontWeight={"bold"}>E-mail</Text>
-              <InputGroup>
-                <InputLeftElement pointerEvents="none" mt={1}>
-                  <Icon as={MdOutlineEmail} boxSize={6} color="text.muted" />
-                </InputLeftElement>
+          <AuthBotao mt={8} isLoading={isLoading}>
+            Enviar código
+          </AuthBotao>
+        </>
+      )}
 
-                <Input
-                  pl="40px"
-                  h="50px"
-                  borderWidth={1}
-                  boxShadow={"sm"}
-                  borderColor="border.default"
-                  value={emailForm.values.email}
-                  placeholder="seu@email.com"
-                  onChange={emailForm.handleChange("email")}
-                  onKeyDown={(event) =>
-                    event.key === "Enter" && emailForm.handleSubmit()
-                  }
-                />
-              </InputGroup>
-              {emailForm.errors.email && (
-                <Text color={"red.600"} fontWeight={"bold"} fontSize={"sm"}>
-                  {emailForm.errors.email}
+      {step === "code" && (
+        <>
+          <AuthTitulo
+            titulo="Verifique seu e-mail"
+            subtitulo={
+              <>
+                Enviamos um código de 6 dígitos para{" "}
+                <Text as="span" fontWeight="bold" color={AUTH_CORES.titulo}>
+                  {recoveryEmail}
                 </Text>
-              )}
-            </Stack>
+              </>
+            }
+          />
 
-            <DefaultButton
-              icon={GrLinkNext}
-              title="Enviar código"
-              w="full"
-              h="50px"
-              mt={10}
-              isLoading={isLoading}
-              onClick={emailForm.handleSubmit}
-            />
-          </>
-        )}
+          <HStack mt={10} justify="center" spacing={{ base: 2, sm: 3 }}>
+            {Array.from({ length: 6 }).map((_, index) => (
+              <Input
+                key={index}
+                ref={(el) => {
+                  codeInputsRef.current[index] = el;
+                }}
+                {...authEstiloInput}
+                px={0}
+                w={{ base: "44px", sm: "52px" }}
+                h={{ base: "52px", sm: "60px" }}
+                textAlign="center"
+                fontSize="2xl"
+                fontWeight="bold"
+                maxLength={1}
+                inputMode="numeric"
+                autoComplete={index === 0 ? "one-time-code" : "off"}
+                aria-label={`Dígito ${index + 1} do código`}
+                value={codeForm.values.code[index] ?? ""}
+                onChange={(event) =>
+                  handleCodeDigitChange(index, event.target.value)
+                }
+                onKeyDown={(event) => handleCodeKeyDown(index, event)}
+              />
+            ))}
+          </HStack>
+          {codeForm.submitCount > 0 && codeForm.errors.code && (
+            <Box textAlign="center">
+              <AuthErro>{codeForm.errors.code}</AuthErro>
+            </Box>
+          )}
 
-        {step === "code" && (
-          <>
-            <Text fontSize={{ base: "2xl", md: "3xl" }} fontWeight={"bold"} mt={2}>
-              Verifique seu e-mail
-            </Text>
-            <Text fontSize={{ base: "md", md: "lg" }} color={"text.muted"}>
-              Enviamos um código de 6 dígitos para{" "}
-              <Text as="span" fontWeight={"bold"} color={"text.primary"}>
-                {recoveryEmail}
-              </Text>
-            </Text>
+          <AuthBotao mt={8} isLoading={isLoading}>
+            Verificar código
+          </AuthBotao>
 
-            <HStack mt={{ base: 8, md: 12, lg: 20 }} justifyContent={"center"} gap={3}>
-              {Array.from({ length: 6 }).map((_, index) => (
-                <Input
-                  key={index}
-                  ref={(el) => {
-                    codeInputsRef.current[index] = el;
-                  }}
-                  w={{ base: "42px", md: "50px" }}
-                  h={{ base: "50px", md: "58px" }}
-                  textAlign={"center"}
-                  fontSize={"2xl"}
-                  fontWeight={"bold"}
-                  borderWidth={1}
-                  boxShadow={"sm"}
-                  borderColor="border.default"
-                  maxLength={1}
-                  inputMode="numeric"
-                  value={codeForm.values.code[index] ?? ""}
-                  onChange={(event) =>
-                    handleCodeDigitChange(index, event.target.value)
-                  }
-                  onKeyDown={(event) => handleCodeKeyDown(index, event)}
-                />
-              ))}
-            </HStack>
-            {codeForm.errors.code && (
-              <Text
-                color={"red.600"}
-                fontWeight={"bold"}
-                fontSize={"sm"}
-                textAlign={"center"}
-                mt={3}
-              >
-                {codeForm.errors.code}
-              </Text>
-            )}
-
-            <DefaultButton
-              icon={GrLinkNext}
-              title="Verificar código"
-              w="full"
-              h="50px"
-              mt={10}
-              isLoading={isLoading}
-              onClick={codeForm.handleSubmit}
-            />
-
+          <Flex justify="center" mt={4}>
             <Link
-              _hover={{ textDecoration: "none" }}
+              fontSize="sm"
+              fontWeight="semibold"
+              color={AUTH_CORES.texto}
               onClick={handleSendEmail}
-              mt={5}
             >
-              <Text
-                color={"text.primary"}
-                fontWeight={"bold"}
-                fontSize={"sm"}
-                textAlign={"center"}
-              >
-                Não recebeu o código? Reenviar
-              </Text>
+              Não recebeu o código? Reenviar
             </Link>
-          </>
-        )}
+          </Flex>
+        </>
+      )}
 
-        {step === "newPassword" && (
-          <>
-            <Text fontSize={{ base: "2xl", md: "3xl" }} fontWeight={"bold"} mt={2}>
-              Crie uma nova senha
-            </Text>
-            <Text fontSize={{ base: "md", md: "lg" }} color={"text.muted"}>
-              Sua nova senha precisa ser diferente da anterior
-            </Text>
+      {step === "newPassword" && (
+        <>
+          <AuthTitulo
+            titulo="Crie uma nova senha"
+            subtitulo="Sua nova senha precisa ser diferente da anterior"
+          />
 
-            <Stack mt={{ base: 8, md: 12, lg: 20 }}>
-              <Text fontWeight={"bold"}>Nova senha</Text>
-              <InputGroup>
-                <InputLeftElement pointerEvents="none" mt={1}>
-                  <Icon as={RiLockPasswordLine} boxSize={6} color="text.muted" />
-                </InputLeftElement>
-                <InputRightElement mt={1}>
-                  <Icon
-                    as={showPassword ? FaRegEye : FaRegEyeSlash}
-                    boxSize={5}
-                    color="text.muted"
-                    cursor={"pointer"}
-                    onClick={() => setShowPassword(!showPassword)}
-                  />
-                </InputRightElement>
+          <Stack mt={10} spacing={4}>
+            <Box>
+              <AuthInputSenha
+                name="newPassword"
+                autoComplete="new-password"
+                aria-label="Nova senha"
+                placeholder="Nova senha"
+                value={passwordForm.values.newPassword}
+                onChange={passwordForm.handleChange}
+                onBlur={passwordForm.handleBlur}
+                isInvalid={
+                  !!(
+                    passwordForm.touched.newPassword &&
+                    passwordForm.errors.newPassword
+                  )
+                }
+              />
+              <AuthErro>
+                {passwordForm.touched.newPassword &&
+                  passwordForm.errors.newPassword}
+              </AuthErro>
+            </Box>
 
-                <Input
-                  h="50px"
-                  pl="40px"
-                  borderWidth={1}
-                  boxShadow={"sm"}
-                  borderColor="border.default"
-                  value={passwordForm.values.newPassword}
-                  placeholder="Informe sua nova senha"
-                  onChange={passwordForm.handleChange("newPassword")}
-                  type={showPassword ? "text" : "password"}
-                />
-              </InputGroup>
-              {passwordForm.errors.newPassword && (
-                <Text color={"red.600"} fontWeight={"bold"} fontSize={"sm"}>
-                  {passwordForm.errors.newPassword}
-                </Text>
-              )}
-            </Stack>
+            <Box>
+              <AuthInputSenha
+                name="newPasswordRepeated"
+                autoComplete="new-password"
+                aria-label="Confirme a nova senha"
+                placeholder="Confirme a nova senha"
+                value={passwordForm.values.newPasswordRepeated}
+                onChange={passwordForm.handleChange}
+                onBlur={passwordForm.handleBlur}
+                isInvalid={
+                  !!(
+                    passwordForm.touched.newPasswordRepeated &&
+                    passwordForm.errors.newPasswordRepeated
+                  )
+                }
+              />
+              <AuthErro>
+                {passwordForm.touched.newPasswordRepeated &&
+                  passwordForm.errors.newPasswordRepeated}
+              </AuthErro>
+            </Box>
+          </Stack>
 
-            <Stack mt={7}>
-              <Text fontWeight={"bold"}>Confirme a nova senha</Text>
-              <InputGroup>
-                <InputLeftElement pointerEvents="none" mt={1}>
-                  <Icon as={RiLockPasswordLine} boxSize={6} color="text.muted" />
-                </InputLeftElement>
-                <InputRightElement mt={1}>
-                  <Icon
-                    as={showPassword ? FaRegEye : FaRegEyeSlash}
-                    boxSize={5}
-                    color="text.muted"
-                    cursor={"pointer"}
-                    onClick={() => setShowPassword(!showPassword)}
-                  />
-                </InputRightElement>
+          <AuthBotao mt={8} isLoading={isLoading}>
+            Redefinir senha
+          </AuthBotao>
+        </>
+      )}
 
-                <Input
-                  h="50px"
-                  pl="40px"
-                  borderWidth={1}
-                  boxShadow={"sm"}
-                  borderColor="border.default"
-                  value={passwordForm.values.newPasswordRepeated}
-                  placeholder="Confirme sua nova senha"
-                  onChange={passwordForm.handleChange("newPasswordRepeated")}
-                  type={showPassword ? "text" : "password"}
-                />
-              </InputGroup>
-              {passwordForm.errors.newPasswordRepeated && (
-                <Text color={"red.600"} fontWeight={"bold"} fontSize={"sm"}>
-                  {passwordForm.errors.newPasswordRepeated}
-                </Text>
-              )}
-            </Stack>
-
-            <DefaultButton
-              icon={GrLinkNext}
-              title="Redefinir senha"
-              w="full"
-              h="50px"
-              mt={10}
-              isLoading={isLoading}
-              onClick={passwordForm.handleSubmit}
-            />
-          </>
-        )}
-
-        {step === "success" && (
-          <>
-            <Text fontSize={{ base: "2xl", md: "3xl" }} fontWeight={"bold"} mt={2}>
-              Senha redefinida!
-            </Text>
-            <Text fontSize={{ base: "md", md: "lg" }} color={"text.muted"}>
-              Sua senha foi atualizada com sucesso. Você já pode fazer login com a
-              nova senha.
-            </Text>
-
-            <DefaultButton
-              icon={GrLinkNext}
-              title="Ir para o login"
-              w="full"
-              h="50px"
-              mt={{ base: 8, md: 12, lg: 20 }}
-              onClick={() => router.push("/login")}
-            />
-          </>
-        )}
-
-        {step !== "success" && (
-          <Link
-            _hover={{ textDecoration: "none" }}
-            onClick={() => router.push("/login")}
-            mt={5}
+      {step === "success" && (
+        <>
+          <Flex
+            mx="auto"
+            mb={6}
+            w="64px"
+            h="64px"
+            borderRadius="full"
+            bg="#B4ECFF"
+            align="center"
+            justify="center"
           >
-            <Text
-              color={"text.muted"}
-              fontWeight={"bold"}
-              fontSize={"sm"}
-              textAlign={"center"}
-            >
-              Voltar para login
-            </Text>
-          </Link>
-        )}
-      </Flex>
-    </Flex>
+            <Icon as={FiCheck} boxSize={8} color={AUTH_CORES.primaria} />
+          </Flex>
+
+          <AuthTitulo
+            titulo="Senha redefinida!"
+            subtitulo="Sua senha foi atualizada com sucesso. Você já pode fazer login com a nova senha."
+          />
+
+          <AuthBotao mt={10}>Ir para o login</AuthBotao>
+        </>
+      )}
+
+      {step !== "success" && (
+        <AuthRodape
+          texto="Lembrou a senha?"
+          link="Voltar para o login"
+          onClick={() => router.push("/login")}
+        />
+      )}
+    </AuthLayout>
   );
 }
