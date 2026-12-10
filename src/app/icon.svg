@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 0 116 168" width="580" height="840" fill="none" role="img" aria-label="Logo: a letra G desenhada como o contorno de um celular">
+<style>
+  @media (prefers-color-scheme: dark) {
+    path { stroke: #F5EDE6; }
+  }
+</style>
+<path d="M106 46 V40 A26 26 0 0 0 80 14 H44 A26 26 0 0 0 18 40 V128 A26 26 0 0 0 44 154 H80 A26 26 0 0 0 106 128 V92 H64" stroke="#2B1D16" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M50 36 H74" stroke="#2B1D16" stroke-width="5" stroke-linecap="round"/>
+</svg>
