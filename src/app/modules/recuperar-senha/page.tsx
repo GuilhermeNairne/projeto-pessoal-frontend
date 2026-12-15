@@ -16,6 +16,7 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import { useAuth } from "@/hooks/useAuth";
+import { getApiErrorMessage } from "@/utils/get-api-error-message";
 import {
   recoveryEmailSchema,
   recoveryCodeSchema,
@@ -145,7 +146,7 @@ export default function RecuperarSenha() {
         status: "error",
         isClosable: true,
         title:
-          error?.response?.data?.message ?? "Erro ao atualizar senha!",
+          getApiErrorMessage(error, "Erro ao atualizar senha!"),
       });
     } finally {
       setIsLoading(false);
