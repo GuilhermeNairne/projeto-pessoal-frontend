@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Box, Stack, useToast } from "@chakra-ui/react";
 import { useAuth } from "@/hooks/useAuth";
 import { registerSchema } from "@/schemas/auth.schema";
+import { getApiErrorMessage } from "@/utils/get-api-error-message";
 import {
   AuthBotao,
   AuthErro,
@@ -68,7 +69,7 @@ export default function PrimeiroAcesso() {
         status: "error",
         isClosable: true,
         title:
-          error?.response?.data?.message ?? "Erro ao realizar primeiro acesso!",
+          getApiErrorMessage(error, "Erro ao realizar primeiro acesso!"),
       });
     } finally {
       setIsLoading(false);

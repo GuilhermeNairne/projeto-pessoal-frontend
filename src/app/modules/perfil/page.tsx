@@ -27,6 +27,8 @@ import { DefaultInput } from "@/componnents/default-input";
 import { DefaultButton } from "@/componnents/default-button";
 import { useAuthContext } from "@/contexts/AuthContext";
 import { useAuth } from "@/hooks/useAuth";
+import { passwordPolicySchema } from "@/schemas/auth.schema";
+import { getApiErrorMessage } from "@/utils/get-api-error-message";
 
 const defaultPicture =
   "https://www.shutterstock.com/image-vector/default-avatar-profile-icon-social-600nw-1906669723.jpg";
@@ -183,12 +185,14 @@ export default function Perfil() {
       return;
     }
 
-    if (newPassword.length < 6) {
+    try {
+      passwordPolicySchema.validateSync(newPassword);
+    } catch (validationError) {
       toast({
         position: "top",
         status: "warning",
         isClosable: true,
-        title: "A nova senha deve ter pelo menos 6 caracteres.",
+        title: (validationError as Error).message,
       });
       return;
     }
@@ -219,21 +223,19 @@ export default function Perfil() {
       setNewPassword("");
       setConfirmPassword("");
     } catch (error: any) {
-      if (error?.response?.status === 401 || error?.response?.status === 400) {
-        toast({
-          position: "top",
-          status: "error",
-          isClosable: true,
-          title: "Senha atual incorreta.",
-        });
-      } else {
-        toast({
-          position: "top",
-          status: "error",
-          isClosable: true,
-          title: "Erro ao alterar a senha!",
-        });
-      }
+      const status = error?.response?.status;
+
+      toast({
+        position: "top",
+        status: "error",
+        isClosable: true,
+        title:
+          status === 401
+            ? "Senha atual incorreta."
+            : status === 400
+              ? getApiErrorMessage(error, "Erro ao alterar a senha!")
+              : "Erro ao alterar a senha!",
+      });
     } finally {
       setIsSavingPassword(false);
     }
