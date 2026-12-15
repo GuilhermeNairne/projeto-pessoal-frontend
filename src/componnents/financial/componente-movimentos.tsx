@@ -3,6 +3,7 @@ import { FaList, FaPencilAlt, FaTrash } from "react-icons/fa";
 import { useMovements } from "@/hooks/useMovements";
 import { MovementsType, PanelsType } from "@/types/financial-types";
 import { ConvertDataToBR } from "@/utils/convert-data-to-BR";
+import { formatarValorBR } from "@/utils/convert-to-real";
 import { ModalRegistrarMovimento } from "./modal-registrar-movimento";
 import { ModalConfirmarExclusaoMovimento } from "./modal-confirmar-exclusao-movimento";
 import {
@@ -149,7 +150,7 @@ export function ComponenteMovimentos({ panel, refetch, navigate }: Props) {
                     {occ.categories?.name}
                   </Text>
                   <Text w="12%" color="text.primary">
-                    R$ {occ.value}
+                    R$ {formatarValorBR(occ.value)}
                   </Text>
                   <Text w="16%" color="text.primary">
                     {ConvertDataToBR(occ.date)}
