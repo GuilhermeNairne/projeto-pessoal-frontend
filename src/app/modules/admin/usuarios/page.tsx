@@ -118,16 +118,24 @@ export default function Usuarios() {
             alignItems={"center"}
             px={"15px"}
           >
-            <Text w={"25%"} color={"white"}>
+            <Text w={{ base: "40%", lg: "25%" }} color={"white"}>
               Nome
             </Text>
-            <Text w={"25%"} color={"white"}>
+            <Text
+              w={"25%"}
+              color={"white"}
+              display={{ base: "none", lg: "block" }}
+            >
               Email
             </Text>
-            <Text w={"15%"} color={"white"}>
+            <Text
+              w={"15%"}
+              color={"white"}
+              display={{ base: "none", lg: "block" }}
+            >
               Criado em
             </Text>
-            <Text w={"35%"} color={"white"}>
+            <Text w={{ base: "60%", lg: "35%" }} color={"white"}>
               Papéis
             </Text>
           </Box>
@@ -166,17 +174,25 @@ export default function Usuarios() {
                     px="15px"
                     py={"10px"}
                   >
-                    <Text w="25%" color="text.primary">
+                    <Text w={{ base: "40%", lg: "25%" }} color="text.primary">
                       {user.name}
                     </Text>
-                    <Text w="25%" color="text.primary">
+                    <Text
+                      w="25%"
+                      color="text.primary"
+                      display={{ base: "none", lg: "block" }}
+                    >
                       {user.email}
                     </Text>
-                    <Text w="15%" color="text.primary">
+                    <Text
+                      w="15%"
+                      color="text.primary"
+                      display={{ base: "none", lg: "block" }}
+                    >
                       {new Date(user.createdAt).toLocaleDateString("pt-BR")}
                     </Text>
 
-                    <HStack w="35%" wrap={"wrap"}>
+                    <HStack w={{ base: "60%", lg: "35%" }} wrap={"wrap"}>
                       {user.roles.map((role) => (
                         <HStack
                           key={role.id}

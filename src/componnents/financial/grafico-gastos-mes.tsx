@@ -1,5 +1,6 @@
 import { usePanels } from "@/hooks/usePanels";
 import { ExpensesGraphicsCategoryType } from "@/types/financial-types";
+import { formatarValorBR } from "@/utils/convert-to-real";
 import {
   Box,
   Center,
@@ -135,7 +136,7 @@ export function GraficoGastosMes({
                   innerRadius={pieInnerRadius}
                   padAngle={2}
                   startAngle={90}
-                  labels={({ datum }) => `R$ ${datum.y}`}
+                  labels={({ datum }) => `R$ ${formatarValorBR(datum.y)}`}
                   endAngle={450}
                   theme={VictoryTheme.clean}
                   style={{
@@ -193,7 +194,7 @@ export function GraficoGastosMes({
                     Total gasto
                   </Text>
                   <Text fontSize={"lg"} fontWeight={"bold"}>
-                    R$ {expensesGraphicsData?.total_expenses}
+                    R$ {formatarValorBR(expensesGraphicsData?.total_expenses)}
                   </Text>
                 </Stack>
               </Stack>
