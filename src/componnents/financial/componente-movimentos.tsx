@@ -74,15 +74,29 @@ export function ComponenteMovimentos({ panel, refetch, navigate }: Props) {
         alignItems={"center"}
         mt={"35px"}
       >
-        <Text fontSize={"lg"} fontWeight={"bold"}>
+        <Text fontSize={{ base: "md", lg: "lg" }} fontWeight={"bold"}>
           Entradas e saídas
         </Text>
-        <Box display={"flex"} flexDir={"row"} alignItems={"center"} gap={3}>
-          <Link onClick={() => navigate()}>
-            <Text fontSize={"lg"}>Ver todas movimentações</Text>
-          </Link>
-          <Icon as={FaList} boxSize={"5"} />
-        </Box>
+        <Link
+          onClick={() => navigate()}
+          display={"flex"}
+          flexDir={"row"}
+          alignItems={"center"}
+          gap={{ base: 2, lg: 3 }}
+          flexShrink={0}
+        >
+          <Text fontSize={"lg"} display={{ base: "none", lg: "block" }}>
+            Ver todas movimentações
+          </Text>
+          <Text
+            fontSize={"md"}
+            whiteSpace={"nowrap"}
+            display={{ base: "block", lg: "none" }}
+          >
+            Ver todas
+          </Text>
+          <Icon as={FaList} boxSize={{ base: "4", lg: "5" }} />
+        </Link>
       </HStack>
 
       <Stack mt={"10px"}>
@@ -96,23 +110,31 @@ export function ComponenteMovimentos({ panel, refetch, navigate }: Props) {
           alignItems={"center"}
           px={"15px"}
         >
-          <Text w={"25%"} color={"white"}>
+          <Text w={{ base: "45%", lg: "25%" }} color={"white"}>
             Movimentação
           </Text>
-          <Text w={"20%"} color={"white"}>
+          <Text
+            w={"20%"}
+            color={"white"}
+            display={{ base: "none", lg: "block" }}
+          >
             Categoria
           </Text>
-          <Text w={"15%"} color={"white"}>
+          <Text w={{ base: "30%", lg: "15%" }} color={"white"}>
             Valor
           </Text>
-          <Text w={"15%"} color={"white"}>
+          <Text
+            w={"15%"}
+            color={"white"}
+            display={{ base: "none", lg: "block" }}
+          >
             Data
           </Text>
           <Text w={"15%"} color={"white"}>
             Tipo
           </Text>
-          <Text w={"10%"} color={"white"}></Text>
-          <Text w={"10%"} color={"white"}></Text>
+          <Text w={{ base: "5%", lg: "10%" }} color={"white"}></Text>
+          <Text w={{ base: "5%", lg: "10%" }} color={"white"}></Text>
         </Box>
         <Flex
           w={"full"}
@@ -143,20 +165,41 @@ export function ComponenteMovimentos({ panel, refetch, navigate }: Props) {
                   px="15px"
                   py={"10px"}
                 >
-                  <Text w="23%" color="text.primary">
+                  <Text
+                    w={{ base: "45%", lg: "23%" }}
+                    pr={{ base: 2, lg: 0 }}
+                    color="text.primary"
+                    fontSize={{ base: "sm", lg: "md" }}
+                    whiteSpace={{ base: "nowrap", lg: "normal" }}
+                    overflow={{ base: "hidden", lg: "visible" }}
+                    textOverflow={"ellipsis"}
+                  >
                     {occ.name}
                   </Text>
-                  <Text w="18%" color="text.primary">
+                  <Text
+                    w="18%"
+                    color="text.primary"
+                    display={{ base: "none", lg: "block" }}
+                  >
                     {occ.categories?.name}
                   </Text>
-                  <Text w="12%" color="text.primary">
+                  <Text
+                    w={{ base: "30%", lg: "12%" }}
+                    color="text.primary"
+                    fontSize={{ base: "sm", lg: "md" }}
+                    whiteSpace={"nowrap"}
+                  >
                     R$ {formatarValorBR(occ.value)}
                   </Text>
-                  <Text w="16%" color="text.primary">
+                  <Text
+                    w="16%"
+                    color="text.primary"
+                    display={{ base: "none", lg: "block" }}
+                  >
                     {ConvertDataToBR(occ.date)}
                   </Text>
 
-                  <HStack w="29%">
+                  <HStack w={{ base: "15%", lg: "29%" }}>
                     <Icon
                       as={
                         occ.movement_type === "IN"
@@ -169,12 +212,13 @@ export function ComponenteMovimentos({ panel, refetch, navigate }: Props) {
                   </HStack>
 
                   <Icon
-                    w="2%"
+                    w={{ base: "5%", lg: "2%" }}
                     as={FaPencilAlt}
                     onClick={() => setEditingMovement(occ)}
                   />
                   <Icon
-                    w="2%"
+                    w={{ base: "5%", lg: "2%" }}
+                    ml={{ base: 2, lg: 0 }}
                     as={FaTrash}
                     onClick={() => setMovementToDelete(occ)}
                   />
