@@ -38,6 +38,24 @@ import {
   IoChevronUpCircleOutline,
 } from "react-icons/io5";
 
+// Primeira, última, atual e vizinhas; "..." no lugar dos intervalos.
+function getPaginas(atual: number, total: number): (number | "...")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+
+  let inicio = Math.max(2, atual - 1);
+  let fim = Math.min(total - 1, atual + 1);
+  if (atual <= 2) fim = 3;
+  if (atual >= total - 1) inicio = total - 2;
+
+  const paginas: (number | "...")[] = [1];
+  if (inicio > 2) paginas.push("...");
+  for (let p = inicio; p <= fim; p++) paginas.push(p);
+  if (fim < total - 1) paginas.push("...");
+  paginas.push(total);
+
+  return paginas;
+}
+
 export default function Movimentacoes() {
   const toast = useToast();
   const searchParams = useSearchParams();
@@ -67,9 +85,10 @@ export default function Movimentacoes() {
     queryFn: async () => listCategories(id_panel ?? ""),
   });
 
-  const pages = Array.from(
-    { length: result?.data.pagination.totalPages ?? 1 },
-    (_, i) => i + 1,
+  const totalPages = result?.data.pagination.totalPages ?? 1;
+  const pages = getPaginas(
+    result?.data.pagination.page ?? actualPage,
+    totalPages,
   );
 
   async function handleDelete(
@@ -114,13 +133,27 @@ export default function Movimentacoes() {
       <MenuMobile />
       <Menu />
 
-      <Flex w={"full"} h={"full"} flexDir={"column"}>
+      <Flex
+        w={"full"}
+        flex={1}
+        minH={0}
+        flexDir={"column"}
+        overflowY={"auto"}
+        sx={{
+          "::-webkit-scrollbar": {
+            display: "none",
+          },
+          scrollbarWidth: "none",
+          msOverflowStyle: "none",
+        }}
+      >
         <HStack
           display={"flex"}
           justifyContent={"space-between"}
           alignItems={"center"}
           mt={"35px"}
           mb={activeModal ? 5 : 0}
+          flexShrink={0}
         >
           <Text fontSize={"2xl"} fontWeight={"bold"}>
             Entradas e saídas
@@ -144,47 +177,59 @@ export default function Movimentacoes() {
           </Box>
         </HStack>
 
-        <Filtros
-          id_panel={id_panel ?? ""}
-          refetch={() => refetch()}
-          open={activeModal === "filtros"}
-          filtrosValues={(values) => setFiltros(values)}
-        />
+        <Box flexShrink={0}>
+          <Filtros
+            id_panel={id_panel ?? ""}
+            refetch={() => refetch()}
+            open={activeModal === "filtros"}
+            filtrosValues={(values) => setFiltros(values)}
+          />
+        </Box>
 
-        <Stack mt={5} h={activeModal === "filtros" ? "65%" : undefined}>
+        <Stack mt={5} flex={1} minH={"300px"}>
           <Box
             display={"flex"}
             flexDir={"row"}
             bg={"menu_principal"}
             borderRadius={"5px"}
             w={"full"}
+            flexShrink={0}
             h={activeModal === "filtros" ? "40px" : "45px"}
             alignItems={"center"}
             px={"15px"}
           >
-            <Text w={"25%"} color={"white"}>
+            <Text w={{ base: "45%", lg: "25%" }} color={"white"}>
               Movimentação
             </Text>
-            <Text w={"20%"} color={"white"}>
+            <Text
+              w={"20%"}
+              color={"white"}
+              display={{ base: "none", lg: "block" }}
+            >
               Categoria
             </Text>
-            <Text w={"15%"} color={"white"}>
+            <Text w={{ base: "30%", lg: "15%" }} color={"white"}>
               Valor
             </Text>
-            <Text w={"15%"} color={"white"}>
+            <Text
+              w={"15%"}
+              color={"white"}
+              display={{ base: "none", lg: "block" }}
+            >
               Data
             </Text>
             <Text w={"15%"} color={"white"}>
               Tipo
             </Text>
-            <Text w={"10%"} color={"white"}></Text>
-            <Text w={"10%"} color={"white"}></Text>
+            <Text w={{ base: "5%", lg: "10%" }} color={"white"}></Text>
+            <Text w={{ base: "5%", lg: "10%" }} color={"white"}></Text>
           </Box>
           <Flex
             w={"full"}
             flexDir={"column"}
             gap={3}
-            h={activeModal === "filtros" ? undefined : "95%"}
+            flex={1}
+            minH={0}
             borderRadius={"5px"}
             overflowY="auto"
             sx={{
@@ -205,24 +250,46 @@ export default function Movimentacoes() {
                   borderRadius={"5px"}
                   w="full"
                   h="35px"
+                  flexShrink={0}
                   alignItems="center"
                   px="15px"
                   py={"10px"}
                 >
-                  <Text w="23%" color="text.primary">
+                  <Text
+                    w={{ base: "45%", lg: "23%" }}
+                    pr={{ base: 2, lg: 0 }}
+                    color="text.primary"
+                    fontSize={{ base: "sm", lg: "md" }}
+                    whiteSpace={{ base: "nowrap", lg: "normal" }}
+                    overflow={{ base: "hidden", lg: "visible" }}
+                    textOverflow={"ellipsis"}
+                  >
                     {occ.name}
                   </Text>
-                  <Text w="18%" color="text.primary">
+                  <Text
+                    w="18%"
+                    color="text.primary"
+                    display={{ base: "none", lg: "block" }}
+                  >
                     {occ.categories?.name}
                   </Text>
-                  <Text w="12%" color="text.primary">
+                  <Text
+                    w={{ base: "30%", lg: "12%" }}
+                    color="text.primary"
+                    fontSize={{ base: "sm", lg: "md" }}
+                    whiteSpace={"nowrap"}
+                  >
                     R$ {formatarValorBR(occ.value)}
                   </Text>
-                  <Text w="16%" color="text.primary">
+                  <Text
+                    w="16%"
+                    color="text.primary"
+                    display={{ base: "none", lg: "block" }}
+                  >
                     {ConvertDataToBR(occ.date)}
                   </Text>
 
-                  <HStack w="29%">
+                  <HStack w={{ base: "15%", lg: "29%" }}>
                     <Icon
                       as={
                         occ.movement_type === "IN"
@@ -235,12 +302,13 @@ export default function Movimentacoes() {
                   </HStack>
 
                   <Icon
-                    w="2%"
+                    w={{ base: "5%", lg: "2%" }}
                     as={FaTrash}
                     onClick={() => setMovementToDelete(occ)}
                   />
                   <Icon
-                    w="2%"
+                    w={{ base: "5%", lg: "2%" }}
+                    ml={{ base: 2, lg: 0 }}
                     as={FaPencilAlt}
                     onClick={() => setEditingMovement(occ)}
                   />
@@ -263,7 +331,9 @@ export default function Movimentacoes() {
             display={"flex"}
             justifyContent={"center"}
             alignItems={"center"}
-            mt={10}
+            mt={{ base: 4, lg: 10 }}
+            flexShrink={0}
+            flexWrap={"wrap"}
           >
             <Box
               borderRadius={4}
@@ -272,7 +342,7 @@ export default function Movimentacoes() {
               display={"flex"}
               justifyContent={`center`}
               alignItems={`center`}
-              onClick={() => setActualPage(Number(actualPage - 1))}
+              onClick={() => actualPage > 1 && setActualPage(actualPage - 1)}
               bg={
                 result?.data.pagination.page === 1
                   ? "gray.500"
@@ -281,28 +351,42 @@ export default function Movimentacoes() {
             >
               <Icon as={FaChevronLeft} color={`white`} />
             </Box>
-            {pages.map((page, index) => (
-              <Stack>
+            {pages.map((page, index) =>
+              page === "..." ? (
                 <Box
-                  borderRadius={4}
+                  key={`reticencias-${index}`}
                   w={`25px`}
                   h={`25px`}
                   display={"flex"}
                   justifyContent={`center`}
                   alignItems={`center`}
-                  bg={"menu_principal"}
-                  onClick={() => setActualPage(page)}
-                  key={index}
                 >
-                  <Text fontWeight={`bold`} fontSize={`md`} color={`white`}>
-                    {page}
+                  <Text fontWeight={`bold`} fontSize={`md`}>
+                    …
                   </Text>
                 </Box>
-                {result?.data.pagination.page === page ? (
-                  <Box w={`25px`} bg={`menu_principal`} h={`2px`} />
-                ) : null}
-              </Stack>
-            ))}
+              ) : (
+                <Stack key={page}>
+                  <Box
+                    borderRadius={4}
+                    w={`25px`}
+                    h={`25px`}
+                    display={"flex"}
+                    justifyContent={`center`}
+                    alignItems={`center`}
+                    bg={"menu_principal"}
+                    onClick={() => setActualPage(page)}
+                  >
+                    <Text fontWeight={`bold`} fontSize={`md`} color={`white`}>
+                      {page}
+                    </Text>
+                  </Box>
+                  {result?.data.pagination.page === page ? (
+                    <Box w={`25px`} bg={`menu_principal`} h={`2px`} />
+                  ) : null}
+                </Stack>
+              ),
+            )}
             <Box
               borderRadius={4}
               w={`25px`}
@@ -310,7 +394,9 @@ export default function Movimentacoes() {
               display={"flex"}
               justifyContent={`center`}
               alignItems={`center`}
-              onClick={() => setActualPage(Number(actualPage + 1))}
+              onClick={() =>
+                actualPage < totalPages && setActualPage(actualPage + 1)
+              }
               bg={
                 result?.data.pagination.totalPages ===
                 result?.data.pagination.page
