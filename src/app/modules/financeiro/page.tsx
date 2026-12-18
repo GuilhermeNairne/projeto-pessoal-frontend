@@ -186,17 +186,15 @@ export default function Financeiro() {
               </Link>
             </HStack>
 
-            {isMobile ? null : (
-              <ComponenteMovimentos
-                panel={panel}
-                refetch={() => refetchPanel()}
-                navigate={() =>
-                  router.push(
-                    `/modules/financeiro/movimentacoes?id_panel=${panel.id}`,
-                  )
-                }
-              />
-            )}
+            <ComponenteMovimentos
+              panel={panel}
+              refetch={() => refetchPanel()}
+              navigate={() =>
+                router.push(
+                  `/modules/financeiro/movimentacoes?id_panel=${panel.id}`,
+                )
+              }
+            />
 
             <Flex
               w={"100%"}
@@ -210,7 +208,7 @@ export default function Financeiro() {
 
               <Link
                 order={{ base: -1, lg: 0 }}
-                alignSelf={{ base: "flex-end", lg: "flex-start" }}
+                alignSelf={"flex-start"}
                 onClick={() =>
                   router.push(
                     `/modules/financeiro/categorias?id_panel=${panel.id}`,
