@@ -2,7 +2,6 @@ import {
   Box,
   Collapse,
   Flex,
-  HStack,
   Link,
   Radio,
   RadioGroup,
@@ -69,25 +68,29 @@ export function Filtros({ open, id_panel, refetch, filtrosValues }: Props) {
       <Flex
         bg={"surface.overlay"}
         borderRadius={"10px"}
-        h={"190px"}
+        h={{ base: "auto", lg: "190px" }}
         flexDir={"column"}
         borderColor={"border.default"}
         borderWidth={"1px"}
       >
-        <HStack
-          p={"20px"}
-          display={"flex"}
+        <Flex
+          p={{ base: "15px", lg: "20px" }}
+          flexDir={{ base: "column", lg: "row" }}
           justifyContent={"space-between"}
+          alignItems={{ base: "stretch", lg: "center" }}
+          gap={{ base: 4, lg: 2 }}
           w={"100%"}
         >
-          <DefaultInput
-            placeholder="Informe o nome do movimento"
-            position="cima"
-            title="Nome do movimento"
-            w="260px"
-            value={values.name}
-            onChange={handleChange("name")}
-          />
+          <Box w={{ base: "full", lg: "260px" }}>
+            <DefaultInput
+              placeholder="Informe o nome do movimento"
+              position="cima"
+              title="Nome do movimento"
+              w="100%"
+              value={values.name}
+              onChange={handleChange("name")}
+            />
+          </Box>
           <Stack>
             <Text fontWeight={"bold"}>Ordenar por data</Text>
             <RadioGroup defaultValue="all" value={values.order_date}>
@@ -134,7 +137,7 @@ export function Filtros({ open, id_panel, refetch, filtrosValues }: Props) {
             <Text fontWeight={"bold"}>Categoria</Text>
             <Select
               placeholder="Selecione a categoria"
-              w={"250px"}
+              w={{ base: "full", lg: "250px" }}
               bg={"surface.card"}
               borderColor={"border.default"}
               value={values.category_id}
@@ -152,14 +155,17 @@ export function Filtros({ open, id_panel, refetch, filtrosValues }: Props) {
               )}
             </Select>
           </Stack>
-        </HStack>
+        </Flex>
 
         <Box
           display={"flex"}
           justifyContent={"flex-end"}
-          mt={"20px"}
-          mr={"20px"}
+          mt={{ base: "5px", lg: "20px" }}
+          mr={{ base: "15px", lg: "20px" }}
+          ml={{ base: "15px", lg: 0 }}
+          mb={{ base: "15px", lg: 0 }}
           alignItems={"center"}
+          flexWrap={"wrap"}
           gap={5}
         >
           <Link
