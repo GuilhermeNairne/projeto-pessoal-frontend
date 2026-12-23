@@ -25,7 +25,10 @@ import {
 import { useMovements } from "@/hooks/useMovements";
 import { useState } from "react";
 import { brToIso } from "@/utils/brToIso";
-import { maskCurrencyInput } from "@/utils/convert-to-real";
+import {
+  maskCurrencyInput,
+  parseCurrencyInput,
+} from "@/utils/convert-to-real";
 
 type Props = {
   isOpen: boolean;
@@ -94,6 +97,25 @@ export function ModalRegistrarMovimento({
     if (selecionarPainel && !painelSelecionadoId) {
       toast({
         title: "Selecione um painel",
+        status: "error",
+        position: "top",
+        isClosable: true,
+      });
+      return;
+    }
+
+    // O backend exige categoria do painel, Entrada/Saída e valor maior que zero
+    const erroValidacao = !Number(values.category_id)
+      ? "Selecione a categoria"
+      : !values.movement_type
+        ? "Selecione o tipo da movimentação"
+        : parseCurrencyInput(String(values.value)) <= 0
+          ? "Informe um valor maior que zero"
+          : null;
+
+    if (erroValidacao) {
+      toast({
+        title: erroValidacao,
         status: "error",
         position: "top",
         isClosable: true,
