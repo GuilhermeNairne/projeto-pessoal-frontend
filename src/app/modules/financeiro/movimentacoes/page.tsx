@@ -230,7 +230,7 @@ export default function Movimentacoes() {
           </BotaoPilula>
         </Flex>
 
-        <Box id={"painel-filtros"} flexShrink={0} mt={filtrosAbertos ? 5 : 0}>
+        <Box id={"painel-filtros"} flexShrink={0}>
           <Filtros
             id_panel={id_panel ?? ""}
             open={filtrosAbertos}
