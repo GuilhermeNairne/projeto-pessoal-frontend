@@ -27,11 +27,10 @@ export type FiltrosMovementsType = {
 type Props = {
   open: boolean;
   id_panel?: string;
-  refetch: () => void;
   filtrosValues: (values: FiltrosMovementsType) => void;
 };
 
-export function Filtros({ open, id_panel, refetch, filtrosValues }: Props) {
+export function Filtros({ open, id_panel, filtrosValues }: Props) {
   const { listCategories } = useCategoies();
 
   const { data: categories } = useQuery({
@@ -47,11 +46,8 @@ export function Filtros({ open, id_panel, refetch, filtrosValues }: Props) {
       category_id: "",
     },
     enableReinitialize: true,
-    onSubmit: () => {
+    onSubmit: (values) => {
       filtrosValues(values);
-      setTimeout(() => {
-        refetch();
-      }, 500);
     },
   });
 
@@ -170,11 +166,8 @@ export function Filtros({ open, id_panel, refetch, filtrosValues }: Props) {
         >
           <Link
             onClick={() => {
-              (resetForm(),
-                filtrosValues({}),
-                setTimeout(() => {
-                  refetch();
-                }, 500));
+              resetForm();
+              filtrosValues({});
             }}
           >
             <Text color={"text.primary"}>Limpar todos os filtros</Text>

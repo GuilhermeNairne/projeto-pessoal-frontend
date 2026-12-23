@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "react-query";
 import { Menu } from "@/componnents/menu";
 import { MenuMobile } from "@/componnents/menu-mobile";
@@ -76,9 +76,22 @@ export default function Movimentacoes() {
     refetch,
     isLoading,
   } = useQuery({
-    queryKey: ["movements", id_panel, actualPage],
+    // Os filtros fazem parte da chave: mudar o filtro já busca de novo
+    queryKey: ["movements", id_panel, actualPage, filtros],
     queryFn: async () => listMovements(id_panel ?? "", filtros, actualPage),
   });
+
+  // O backend devolve a última página válida quando a pedida não existe mais
+  // (ex.: depois de excluir o único item da última página)
+  const serverPage = result?.data.pagination.page;
+  useEffect(() => {
+    if (serverPage && serverPage !== actualPage) setActualPage(serverPage);
+  }, [serverPage, actualPage]);
+
+  function aplicarFiltros(values: FiltrosMovementsType) {
+    setFiltros(values);
+    setActualPage(1);
+  }
 
   const { data: categories } = useQuery({
     queryKey: ["categories", id_panel],
@@ -180,9 +193,8 @@ export default function Movimentacoes() {
         <Box flexShrink={0}>
           <Filtros
             id_panel={id_panel ?? ""}
-            refetch={() => refetch()}
             open={activeModal === "filtros"}
-            filtrosValues={(values) => setFiltros(values)}
+            filtrosValues={aplicarFiltros}
           />
         </Box>
 
