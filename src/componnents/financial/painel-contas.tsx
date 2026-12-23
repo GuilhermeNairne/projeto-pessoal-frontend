@@ -13,7 +13,7 @@ import {
 } from "@chakra-ui/react";
 import { IconType } from "react-icons";
 import { PiPiggyBankFill, PiWalletFill } from "react-icons/pi";
-import { GLASS_BLUR, useGlassStyles } from "./glass";
+import { GLASS_BLUR, useGlassStyles } from "../glass";
 
 type Props = {
   paineis: PanelsType[];

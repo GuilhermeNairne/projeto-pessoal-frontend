@@ -32,7 +32,7 @@ import {
   Text,
   useBreakpointValue,
 } from "@chakra-ui/react";
-import { GLASS_BLUR, useGlassStyles } from "@/componnents/financial/glass";
+import { GLASS_BLUR, useGlassStyles } from "@/componnents/glass";
 import { ScrollBarcss } from "@/utils/scroll-bar-css";
 import { MenuMobile } from "@/componnents/menu-mobile";
 import { GraficoGastosMes } from "@/componnents/financial/grafico-gastos-mes";

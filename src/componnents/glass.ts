@@ -2,8 +2,9 @@ import { useColorModeValue } from "@chakra-ui/react";
 
 export const GLASS_BLUR = "blur(16px) saturate(140%)";
 
-// Material de vidro usado nos cards de saldo e nos painéis das contas.
+// Material de vidro usado no menu, nos cards de saldo e nos painéis das contas.
 // O modo escuro usa vidro quase transparente; o claro, um gradiente branco→azul.
+// Modais e diálogos usam os mesmos valores pelo tema (mytheme.ts).
 export function useGlassStyles() {
   const reflexo = useColorModeValue(
     "inset 0 1px 0 rgba(255, 255, 255, 0.9)",
@@ -18,6 +19,15 @@ export function useGlassStyles() {
     bg: useColorModeValue(
       "linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(222, 232, 255, 0.5) 100%)",
       "rgba(255, 255, 255, 0.04)",
+    ),
+    // Vidro quase opaco, para o que fica por cima da página (gaveta do menu)
+    bgSolido: useColorModeValue(
+      "linear-gradient(160deg, rgba(255, 255, 255, 0.97) 0%, rgba(236, 242, 255, 0.96) 100%)",
+      "linear-gradient(160deg, rgba(30, 42, 68, 0.97) 0%, rgba(20, 29, 50, 0.98) 100%)",
+    ),
+    overlay: useColorModeValue(
+      "rgba(15, 23, 42, 0.35)",
+      "rgba(6, 10, 20, 0.55)",
     ),
     border: useColorModeValue(
       "rgba(47, 91, 211, 0.16)",

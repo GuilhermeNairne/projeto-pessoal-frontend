@@ -19,7 +19,7 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import { IoArrowDown, IoArrowUp } from "react-icons/io5";
-import { useGlassStyles } from "./glass";
+import { useGlassStyles } from "../glass";
 
 type Props = {
   panel: PanelsType;

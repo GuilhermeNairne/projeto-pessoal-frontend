@@ -16,7 +16,7 @@ import { useQuery } from "react-query";
 import { VictoryPie, VictoryTheme } from "victory";
 import { FiltroMes } from "./filtro-mes";
 import { MovimentosCategoria } from "./movimentos-categoria";
-import { useGlassStyles } from "./glass";
+import { useGlassStyles } from "../glass";
 
 type Props = {
   painelSelecionado: number;
