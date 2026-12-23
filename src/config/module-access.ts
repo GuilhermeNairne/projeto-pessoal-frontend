@@ -19,6 +19,15 @@ function normalizeRoleName(name: string) {
     .toUpperCase();
 }
 
+/** Módulo que um papel libera, ou null para papéis sem módulo próprio. */
+export function moduloDoPapel(nome: string): ModuleKey | null {
+  const normalizado = normalizeRoleName(nome);
+  const entrada = (Object.entries(MODULE_ROLES) as [ModuleKey, string[]][]).find(
+    ([, roles]) => roles.includes(normalizado),
+  );
+  return entrada ? entrada[0] : null;
+}
+
 export function hasModuleAccess(user: UserWithRoles, moduleKey: ModuleKey) {
   const roleNames = user?.roles?.map((role) => normalizeRoleName(role.name)) ?? [];
 
