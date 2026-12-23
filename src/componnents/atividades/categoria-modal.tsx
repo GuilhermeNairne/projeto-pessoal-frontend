@@ -1,6 +1,4 @@
 import {
-  Box,
-  HStack,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -16,7 +14,7 @@ import { DefaultInput } from "../default-input";
 import { DefaultButton } from "../default-button";
 import { FaSave, FaTrash } from "react-icons/fa";
 import { useState } from "react";
-import { SketchPicker } from "react-color";
+import { SeletorCor } from "../seletor-cor";
 import { listCategoriesType, useTarefas } from "@/hooks/useTarefas";
 import { useFormik } from "formik";
 import { useAuthContext } from "@/contexts/AuthContext";
@@ -148,12 +146,11 @@ export function CategoriaModal({ isOpen, onClose, reload, categoria }: Props) {
 
           <Stack mt={5}>
             <Text fontWeight={"bold"}>Selecione a cor</Text>
-            <HStack>
-              <SketchPicker
-                color={values.cor}
-                onChange={(c: any) => setFieldValue("cor", c.hex)}
-              />
-            </HStack>
+            <SeletorCor
+              valor={values.cor}
+              nome={values.nome}
+              onChange={(cor) => setFieldValue("cor", cor)}
+            />
           </Stack>
         </ModalBody>
         <ModalFooter gap={5} mt={"30px"} display={"flex"}>

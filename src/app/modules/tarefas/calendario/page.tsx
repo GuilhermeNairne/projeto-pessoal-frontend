@@ -9,20 +9,42 @@ import { useTarefas } from "@/hooks/useTarefas";
 import { ScrollBarcss } from "@/utils/scroll-bar-css";
 import { useAuthContext } from "@/contexts/AuthContext";
 import { Quadros } from "@/componnents/atividades/quadros";
-import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
+import { FiltroMes } from "@/componnents/financial/filtro-mes";
+import { PainelVidro, RotuloSecao } from "@/componnents/glass-ui";
+import { useGlassStyles } from "@/componnents/glass";
 
 import {
   Box,
   Flex,
   HStack,
-  Icon,
   SimpleGrid,
   Stack,
   Text,
+  useColorModeValue,
 } from "@chakra-ui/react";
 
 export default function Calendario() {
   const router = useRouter();
+  const vidro = useGlassStyles();
+  const textoHoje = useColorModeValue("white", "#0B1220");
+  // Dias do calendário: no escuro, vidro levemente azulado em vez de cinza
+  const diaBg = useColorModeValue(
+    vidro.rowBg,
+    "linear-gradient(160deg, rgba(96, 140, 255, 0.08) 0%, rgba(96, 140, 255, 0.02) 100%)",
+  );
+  const diaBgHover = useColorModeValue(
+    vidro.rowBgHover,
+    "linear-gradient(160deg, rgba(96, 140, 255, 0.15) 0%, rgba(96, 140, 255, 0.05) 100%)",
+  );
+  const diaBorda = useColorModeValue(vidro.hairline, "rgba(143, 178, 255, 0.14)");
+  const diaBordaHover = useColorModeValue(
+    vidro.borderHover,
+    "rgba(143, 178, 255, 0.3)",
+  );
+  const diaReflexo = useColorModeValue(
+    "none",
+    "inset 0 1px 0 rgba(255, 255, 255, 0.06)",
+  );
   const { user } = useAuthContext();
   const { listTarefas, listCardsTarefas } = useTarefas();
   const daysName = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
@@ -33,10 +55,7 @@ export default function Calendario() {
     return getDaysInMonth(year, month);
   }, [month, year]);
   const paddedDays = [...Array(firstDayOfWeek).fill(null), ...allDays];
-  const monthName = new Date(year, month).toLocaleString("pt-BR", {
-    month: "long",
-  });
-  const formattedMonth = monthName.charAt(0).toUpperCase() + monthName.slice(1);
+  const hoje = new Date();
 
   function getDaysInMonth(year: number, month: number) {
     const totalDays = new Date(year, month + 1, 0).getDate();
@@ -46,24 +65,16 @@ export default function Calendario() {
     });
   }
 
-  function changeMonth(action: "add" | "sub") {
-    if (action === "add") {
-      if (month === 11) {
-        (setMonth(0), setYear(year + 1));
-      } else {
-        setMonth(month + 1);
-      }
-    } else {
-      if (month === 0) {
-        (setMonth(11), setYear(year - 1));
-      } else {
-        setMonth(month - 1);
-      }
-    }
+  function isHoje(day: Date) {
+    return (
+      day.getFullYear() === hoje.getFullYear() &&
+      day.getMonth() === hoje.getMonth() &&
+      day.getDate() === hoje.getDate()
+    );
   }
 
-  function navigateTarefas(day: string) {
-    const date = new Date(year, month, Number(day) + 1);
+  function navigateTarefas(day: number) {
+    const date = new Date(year, month, day + 1);
     const formatted = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
     router.push(`/modules/tarefas/tarefas-semanais/?date=${formatted}`);
   }
@@ -105,6 +116,7 @@ export default function Calendario() {
       <Stack
         mt={5}
         px={{ base: 2, md: 5, lg: 10 }}
+        pb={6}
         w={`full`}
         overflow={"auto"}
         css={ScrollBarcss}
@@ -115,168 +127,201 @@ export default function Calendario() {
           totalPendente={cards?.data.totalPendente ?? 0}
         />
 
-        <HStack mt={{ base: 5, lg: 30 }} justifyContent={"space-between"} w={200}>
-          <Icon
-            as={FaChevronLeft}
-            cursor="pointer"
-            onClick={() => changeMonth("sub")}
-          />
-          <Text fontWeight={"bold"} fontSize={{ base: "sm", md: "md" }}>
-            {formattedMonth} {year}
-          </Text>
-          <Icon
-            as={FaChevronRight}
-            cursor="pointer"
-            onClick={() => changeMonth("add")}
-          />
-        </HStack>
+        <PainelVidro
+          mt={{ base: 5, lg: 8 }}
+          p={{ base: "12px", md: "18px", lg: "28px" }}
+        >
+          <Flex
+            justify={"space-between"}
+            align={{ base: "flex-start", sm: "center" }}
+            flexDir={{ base: "column", sm: "row" }}
+            gap={3}
+          >
+            <RotuloSecao>Tarefas do mês</RotuloSecao>
+            <FiltroMes
+              mesAtual={month + 1}
+              anoAtual={year}
+              onChange={(mes, ano) => {
+                setMonth(mes - 1);
+                setYear(ano);
+              }}
+            />
+          </Flex>
 
-        <HStack
-          py={{ base: 2, lg: 3 }}
-          mt={{ base: 4, lg: 10 }}
-          px={{ base: 1, md: 10, lg: 20 }}
-          mb={-2}
-          w={"100%"}
-          bg={"surface.card"}
-          borderTopWidth={1}
-          borderRightWidth={1}
-          borderLeftWidth={1}
-          borderTopRadius={10}
-          alignSelf={`center`}
-          borderColor={"cinza_900"}
-          _dark={{ borderColor: "fio" }}
-          justifyContent={`space-between`}
-        >
-          {daysName.map((name) => (
-            <Text
-              key={name}
-              color={"text.muted"}
-              fontWeight={`hairline`}
-              fontSize={{ base: "xs", md: "sm", lg: "lg" }}
-            >
-              {name}
-            </Text>
-          ))}
-        </HStack>
-        <SimpleGrid
-          justifyContent={"space-between"}
-          columns={7}
-          spacing={{ base: 0, md: 1 }}
-          borderColor={"border.default"}
-        >
-          {paddedDays.map((day, index) => {
-            const dayTarefas = day
-              ? tarefas?.data.filter((tarefa) => {
+          {/* Dias da semana */}
+          <SimpleGrid
+            columns={7}
+            spacing={{ base: 1, md: 2 }}
+            mt={{ base: 4, lg: 6 }}
+            pb={2}
+            borderBottom={"1px solid"}
+            borderColor={vidro.hairline}
+          >
+            {daysName.map((name) => (
+              <Text
+                key={name}
+                textAlign={{ base: "center", md: "left" }}
+                px={{ md: 2 }}
+                fontSize={{ base: "2xs", md: "xs" }}
+                fontWeight={"bold"}
+                letterSpacing={{ base: "0.06em", md: "0.18em" }}
+                color={vidro.textoSuave}
+              >
+                {name}
+              </Text>
+            ))}
+          </SimpleGrid>
+
+          {/* Dias do mês */}
+          <SimpleGrid columns={7} spacing={{ base: 1, md: 2 }} mt={3}>
+            {paddedDays.map((day: Date | null, index) => {
+              if (!day) {
+                return <Box key={index} aria-hidden />;
+              }
+
+              const dayTarefas =
+                tarefas?.data.filter((tarefa) => {
                   const tarefaDate = new Date(tarefa.data);
                   return (
                     tarefaDate.getUTCFullYear() === day.getFullYear() &&
                     tarefaDate.getUTCMonth() === day.getMonth() &&
                     tarefaDate.getUTCDate() === day.getDate()
                   );
-                })
-              : [];
+                }) ?? [];
 
-            return (
-              <Box
-                h={{ base: "60px", md: "100px", lg: "150px" }}
-                p={{ base: 1, md: 2 }}
-                key={index}
-                borderWidth={1}
-                borderRadius={3}
-                display={"flex"}
-                flexDir={`column`}
-                alignItems={{ base: "center", md: "flex-start" }}
-                onClick={() => day && navigateTarefas(day.getDate())}
-                overflowY={{ base: "hidden", md: "auto" }}
-                css={ScrollBarcss}
-                borderColor={"cinza_900"}
-                _dark={{ borderColor: "fio" }}
-                _hover={{
-                  bg: "surface.hover",
-                  cursor: "pointer",
-                }}
-              >
+              const ehHoje = isHoje(day);
+              const nomeDia = day.toLocaleDateString("pt-BR", {
+                day: "numeric",
+                month: "long",
+              });
+              const resumo = dayTarefas.length
+                ? `${dayTarefas.length} ${dayTarefas.length === 1 ? "tarefa" : "tarefas"}`
+                : "sem tarefas";
+
+              return (
                 <Box
-                  w={6}
-                  h={6}
-                  display={`flex`}
-                  alignItems={`center`}
-                  justifyContent={`center`}
-                  borderRadius={10}
-                  bg={
-                    day &&
-                    day.getDate() === new Date().getDate() &&
-                    month === new Date().getMonth()
-                      ? "purple.600"
-                      : undefined
+                  key={index}
+                  as="button"
+                  type="button"
+                  aria-label={`Ver tarefas de ${nomeDia}, ${resumo}`}
+                  aria-current={ehHoje ? "date" : undefined}
+                  onClick={() => navigateTarefas(day.getDate())}
+                  h={{ base: "60px", md: "110px", lg: "150px" }}
+                  p={{ base: 1, md: 2 }}
+                  display={"flex"}
+                  flexDir={`column`}
+                  alignItems={{ base: "center", md: "flex-start" }}
+                  textAlign={"left"}
+                  borderRadius={{ base: "8px", md: "12px" }}
+                  bg={diaBg}
+                  border={"1px solid"}
+                  borderColor={ehHoje ? vidro.azul : diaBorda}
+                  boxShadow={
+                    ehHoje
+                      ? `inset 0 0 0 1px ${vidro.azul}`
+                      : diaReflexo
                   }
+                  overflowY={{ base: "hidden", md: "auto" }}
+                  css={ScrollBarcss}
+                  transition={"background 0.15s ease, border-color 0.15s ease"}
+                  _hover={{
+                    bg: diaBgHover,
+                    borderColor: ehHoje ? vidro.azul : diaBordaHover,
+                  }}
+                  _focusVisible={{
+                    outline: "2px solid",
+                    outlineColor: vidro.azul,
+                    outlineOffset: "2px",
+                  }}
                 >
-                  {day && (
+                  <Flex
+                    boxSize={{ base: "22px", md: "26px" }}
+                    flexShrink={0}
+                    align={`center`}
+                    justify={`center`}
+                    borderRadius={"full"}
+                    bg={ehHoje ? vidro.azul : undefined}
+                  >
                     <Text
-                      fontSize={{ base: "xs", md: "sm", lg: "md" }}
-                      color={
-                        day &&
-                        day.getDate() === new Date().getDate() &&
-                        month === new Date().getMonth()
-                          ? "white"
-                          : undefined
-                      }
-                      textAlign="center"
+                      fontSize={{ base: "xs", md: "sm" }}
+                      fontWeight={ehHoje ? "bold" : "medium"}
+                      fontFamily={"var(--font-geist-mono)"}
+                      color={ehHoje ? textoHoje : "text.primary"}
+                      sx={{ fontVariantNumeric: "tabular-nums" }}
                     >
                       {day.getDate()}
                     </Text>
-                  )}
-                </Box>
+                  </Flex>
 
-                {/* Mobile: colored dots */}
-                <HStack
-                  display={{ base: "flex", md: "none" }}
-                  mt={1}
-                  gap={1}
-                  flexWrap="wrap"
-                  justifyContent="center"
-                >
-                  {dayTarefas?.map((tarefa, i) => (
-                    <Box
-                      key={i}
-                      w="6px"
-                      h="6px"
-                      borderRadius="full"
-                      bg={tarefa.categoria.cor}
-                    />
-                  ))}
-                </HStack>
+                  {/* Celular: pontinhos na cor da categoria */}
+                  <HStack
+                    display={{ base: "flex", md: "none" }}
+                    mt={1}
+                    gap={1}
+                    flexWrap="wrap"
+                    justifyContent="center"
+                  >
+                    {dayTarefas.map((tarefa, i) => (
+                      <Box
+                        key={i}
+                        boxSize="7px"
+                        borderRadius="full"
+                        bg={tarefa.categoria.cor}
+                      />
+                    ))}
+                  </HStack>
 
-                {/* Desktop: full task cards */}
-                <Box display={{ base: "none", md: "block" }} w="full">
-                  {dayTarefas?.map((tarefa, i) => (
-                    <Box
-                      key={i}
-                      mt={3}
-                      borderWidth={2}
-                      borderColor={lightenColor(tarefa.categoria.cor)}
-                      borderRadius={8}
-                      w={`full`}
-                      p={2}
-                      bg={`Linear-gradient(135deg, ${lightenColor(tarefa.categoria.cor, 0.3)} 0%, ${lightenColor(tarefa.categoria.cor, 0.1)} 100%)`}
-                    >
-                      <HStack gap={3} alignItems={`flex-start`}>
-                        <Stack gap={0}>
-                          <Text fontWeight={`bold`} fontSize={{ md: "xs", lg: "sm" }}>
-                            {tarefa.nome}
-                          </Text>
-                          <Text mt={1} fontSize={{ md: "xs", lg: "sm" }}>
-                            {tarefa.categoria.nome}
-                          </Text>
-                        </Stack>
-                      </HStack>
-                    </Box>
-                  ))}
+                  {/* Desktop: chips com a barra da categoria */}
+                  <Stack
+                    display={{ base: "none", md: "flex" }}
+                    gap={1.5}
+                    mt={2}
+                    w="full"
+                  >
+                    {dayTarefas.map((tarefa, i) => (
+                      <Box
+                        key={i}
+                        position={"relative"}
+                        w={`full`}
+                        pl={3}
+                        pr={2}
+                        py={1.5}
+                        borderRadius={"8px"}
+                        overflow={"hidden"}
+                        bg={lightenColor(tarefa.categoria.cor, 0.14)}
+                        _before={{
+                          content: '""',
+                          position: "absolute",
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          w: "3px",
+                          bg: tarefa.categoria.cor,
+                        }}
+                      >
+                        <Text
+                          fontWeight={`semibold`}
+                          fontSize={{ md: "xs", lg: "sm" }}
+                          color={"text.primary"}
+                          noOfLines={1}
+                        >
+                          {tarefa.nome}
+                        </Text>
+                        <Text
+                          fontSize={"xs"}
+                          color={vidro.textoSuave}
+                          noOfLines={1}
+                        >
+                          {tarefa.categoria.nome}
+                        </Text>
+                      </Box>
+                    ))}
+                  </Stack>
                 </Box>
-              </Box>
-            );
-          })}
-        </SimpleGrid>
+              );
+            })}
+          </SimpleGrid>
+        </PainelVidro>
       </Stack>
     </Flex>
   );

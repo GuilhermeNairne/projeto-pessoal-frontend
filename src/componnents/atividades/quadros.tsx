@@ -1,114 +1,143 @@
 import { ListCardsTarefasType } from "@/hooks/useTarefas";
-import { Box, Flex, HStack, Icon, Text } from "@chakra-ui/react";
+import { Box, Flex, Grid, GridProps, HStack, Icon, Text } from "@chakra-ui/react";
+import { IconType } from "react-icons";
 import { FaCheck } from "react-icons/fa";
 import { MdOutlinePendingActions } from "react-icons/md";
 import { TiClipboard } from "react-icons/ti";
+import { GLASS_BLUR, useGlassStyles } from "../glass";
 
-export function Quadros(values: ListCardsTarefasType) {
-  const minutesToHours = (minutes: number) => {
-    const h = Math.floor(minutes / 60);
-    const m = minutes % 60;
-    return `${h}H ${m}M`;
-  };
+// Valor em partes: o número em destaque e a unidade menor ao lado (ex.: 12 h 30 m)
+type Parte = { numero: number; unidade: string };
+
+type QuadroProps = {
+  label: string;
+  icon: IconType;
+  cor: string;
+  corFundo: string;
+  partes: Parte[];
+  gridColumn?: GridProps["gridColumn"];
+};
+
+function Quadro({ label, icon, cor, corFundo, partes, gridColumn }: QuadroProps) {
+  const vidro = useGlassStyles();
 
   return (
-    <Flex
-      gap={{ base: 3, lg: 10 }}
-      flexWrap="wrap"
+    <Box
+      gridColumn={gridColumn}
+      display="flex"
+      flexDir="column"
+      justifyContent="space-between"
+      gap={{ base: 4, md: 5 }}
+      minH={{ base: "110px", md: "130px" }}
+      p={{ base: "14px", md: "18px" }}
+      borderRadius="16px"
+      bg={vidro.bg}
+      border="1px solid"
+      borderColor={vidro.border}
+      boxShadow={vidro.shadow}
+      backdropFilter={GLASS_BLUR}
+      sx={{
+        WebkitBackdropFilter: GLASS_BLUR,
+        transition: "transform 0.2s ease, border-color 0.2s ease",
+        "@media (prefers-reduced-motion: reduce)": {
+          transition: "none",
+          "&:hover": { transform: "none" },
+        },
+      }}
+      _hover={{ transform: "translateY(-2px)", borderColor: vidro.borderHover }}
     >
-      <Box
-        p={3}
-        w={{ base: "100%", sm: "calc(50% - 6px)", md: "250px" }}
-        h={{ base: "auto", md: "120px" }}
-        minH="90px"
-        borderRadius={8}
-        boxShadow={"md"}
-        bg={"surface.card"}
-      >
-        <HStack>
-          <Box
-            w={{ base: 6, md: 8 }}
-            h={{ base: 6, md: 8 }}
-            bg={`green.600`}
-            borderRadius={5}
-            display={"flex"}
-            alignItems={"center"}
-            justifyContent={"center"}
-          >
-            <Icon as={FaCheck} boxSize={{ base: 3, md: 5 }} color={"white"} />
-          </Box>
-          <Text fontSize={{ base: "xs", md: "sm" }} color={"text.muted"} fontWeight={"light"}>
-            METAS CUMPRIDAS (H)
-          </Text>
-        </HStack>
-
-        <Text mt={{ base: 4, md: 10 }} fontSize={{ base: "md", md: "lg" }} color={`green.600`} fontWeight={"bold"}>
-          {minutesToHours(values.totalMinutosConcluidos)} CONCLUÍDAS
+      <HStack gap={3} align="center">
+        <Flex
+          align="center"
+          justify="center"
+          boxSize="32px"
+          borderRadius="10px"
+          bg={corFundo}
+          flexShrink={0}
+        >
+          <Icon as={icon} boxSize="18px" color={cor} />
+        </Flex>
+        <Text
+          fontSize="xs"
+          fontWeight="bold"
+          letterSpacing={{ base: "0.1em", md: "0.18em" }}
+          textTransform="uppercase"
+          color={cor}
+          lineHeight="short"
+        >
+          {label}
         </Text>
-      </Box>
+      </HStack>
 
-      <Box
-        p={3}
-        w={{ base: "calc(50% - 6px)", md: "250px" }}
-        h={{ base: "auto", md: "120px" }}
-        minH="90px"
-        borderRadius={8}
-        boxShadow={"md"}
-        bg={"surface.card"}
-      >
-        <HStack>
-          <Box
-            w={{ base: 6, md: 8 }}
-            h={{ base: 6, md: 8 }}
-            bg={`red.600`}
-            borderRadius={5}
-            display={"flex"}
-            alignItems={"center"}
-            justifyContent={"center"}
-          >
-            <Icon as={MdOutlinePendingActions} boxSize={{ base: 4, md: 6 }} color={"white"} />
-          </Box>
-          <Text fontSize={{ base: "xs", md: "sm" }} color={"text.muted"} fontWeight={"light"}>
-            PENDENTES
-          </Text>
-        </HStack>
+      <HStack gap={3} align="baseline" flexWrap="wrap">
+        {partes.map((parte) => (
+          <HStack key={parte.unidade} gap={1} align="baseline">
+            <Text
+              fontSize={{ base: "xl", md: "2xl" }}
+              fontWeight="semibold"
+              color="text.primary"
+              fontFamily="var(--font-geist-mono)"
+              letterSpacing="-0.01em"
+              sx={{ fontVariantNumeric: "tabular-nums" }}
+            >
+              {parte.numero}
+            </Text>
+            <Text
+              fontSize="sm"
+              color={vidro.textoSuave}
+              fontFamily="var(--font-geist-mono)"
+            >
+              {parte.unidade}
+            </Text>
+          </HStack>
+        ))}
+      </HStack>
+    </Box>
+  );
+}
 
-        <Text mt={{ base: 4, md: 10 }} fontSize={{ base: "md", md: "lg" }} color={`red.600`} fontWeight={"bold"}>
-          {values.totalPendente}{" "}
-          {values.totalPendente === 1 ? "TAREFA" : "TAREFAS"}
-        </Text>
-      </Box>
+export function Quadros(values: ListCardsTarefasType) {
+  const vidro = useGlassStyles();
 
-      <Box
-        p={3}
-        w={{ base: "calc(50% - 6px)", md: "250px" }}
-        h={{ base: "auto", md: "120px" }}
-        minH="90px"
-        borderRadius={8}
-        boxShadow={"md"}
-        bg={"surface.card"}
-      >
-        <HStack>
-          <Box
-            w={{ base: 6, md: 8 }}
-            h={{ base: 6, md: 8 }}
-            bg={`blue.600`}
-            borderRadius={5}
-            display={"flex"}
-            alignItems={"center"}
-            justifyContent={"center"}
-          >
-            <Icon as={TiClipboard} boxSize={{ base: 4, md: 6 }} color={"white"} />
-          </Box>
-          <Text fontSize={{ base: "xs", md: "sm" }} color={"text.muted"} fontWeight={"light"}>
-            TAREFAS CADASTRADAS
-          </Text>
-        </HStack>
+  const horas = Math.floor(values.totalMinutosConcluidos / 60);
+  const minutos = values.totalMinutosConcluidos % 60;
+  const tarefas = (total: number) => (total === 1 ? "tarefa" : "tarefas");
 
-        <Text mt={{ base: 4, md: 10 }} fontSize={{ base: "md", md: "lg" }} color={`blue.600`} fontWeight={"bold"}>
-          {values.totalMes} {values.totalMes === 1 ? "TAREFA" : "TAREFAS"}
-        </Text>
-      </Box>
-    </Flex>
+  return (
+    <Grid
+      gap={{ base: 3, lg: 6 }}
+      templateColumns={{
+        base: "repeat(2, minmax(0, 1fr))",
+        md: "repeat(3, minmax(0, 260px))",
+      }}
+    >
+      <Quadro
+        label="Metas cumpridas"
+        icon={FaCheck}
+        cor={vidro.entrada}
+        corFundo={vidro.entradaBg}
+        partes={[
+          { numero: horas, unidade: "h" },
+          { numero: minutos, unidade: "min" },
+        ]}
+        gridColumn={{ base: "span 2", md: "auto" }}
+      />
+      <Quadro
+        label="Pendentes"
+        icon={MdOutlinePendingActions}
+        cor={vidro.saida}
+        corFundo={vidro.saidaBg}
+        partes={[
+          { numero: values.totalPendente, unidade: tarefas(values.totalPendente) },
+        ]}
+      />
+      <Quadro
+        label="Tarefas cadastradas"
+        icon={TiClipboard}
+        cor={vidro.azul}
+        corFundo={vidro.chipBg}
+        partes={[{ numero: values.totalMes, unidade: tarefas(values.totalMes) }]}
+      />
+    </Grid>
   );
 }

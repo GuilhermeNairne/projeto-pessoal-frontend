@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useFormik } from "formik";
-import { SketchPicker } from "react-color";
+import { SeletorCor } from "../seletor-cor";
 import { FaSave, FaTrash } from "react-icons/fa";
 import {
   Modal,
@@ -126,9 +126,11 @@ export function ModalCategoria({
 
           <Stack mt={5}>
             <Text fontWeight={"bold"}>Selecione a cor</Text>
-            <SketchPicker
-              color={values.color}
-              onChange={(c: any) => setFieldValue("color", c.hex)}
+            <SeletorCor
+              valor={values.color}
+              nome={values.name}
+              exemplo="Exemplo de movimento"
+              onChange={(cor) => setFieldValue("color", cor)}
             />
           </Stack>
         </ModalBody>
