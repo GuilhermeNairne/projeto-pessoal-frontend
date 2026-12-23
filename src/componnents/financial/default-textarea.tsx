@@ -1,4 +1,6 @@
-import { Stack, Text, Textarea } from "@chakra-ui/react";
+import { useId } from "react";
+import { Stack, Textarea } from "@chakra-ui/react";
+import { RotuloCampo, useEstiloCampo } from "../glass-ui";
 
 type Props = {
   position: "cima" | "lado";
@@ -13,25 +15,26 @@ type Props = {
 
 export function DefatultTextarea({
   placeholder,
-  position,
   title,
   w,
   mt,
-  type,
   value,
   onChange,
 }: Props) {
+  const id = useId();
+  const estiloCampo = useEstiloCampo();
+
   return (
-    <Stack mt={mt ?? ""}>
-      <Text fontWeight={"bold"}>{title}</Text>
+    <Stack mt={mt ?? ""} spacing={2}>
+      <RotuloCampo htmlFor={id}>{title}</RotuloCampo>
       <Textarea
-        borderColor={"border.default"}
-        borderRadius={"10px"}
+        id={id}
+        minH={"90px"}
         placeholder={placeholder}
         w={w ?? "100%"}
         onChange={onChange}
         value={value}
-        bg={"surface.card"}
+        {...estiloCampo}
       />
     </Stack>
   );

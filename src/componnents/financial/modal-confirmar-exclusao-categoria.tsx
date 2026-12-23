@@ -1,14 +1,5 @@
-import { useRef } from "react";
-import {
-  AlertDialog,
-  AlertDialogBody,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogOverlay,
-  Button,
-} from "@chakra-ui/react";
 import { CategoriesType } from "@/types/financial-types";
+import { DialogoExcluir } from "../glass-ui";
 
 type Props = {
   categoria: CategoriesType | null;
@@ -23,34 +14,16 @@ export function ModalConfirmarExclusaoCategoria({
   onClose,
   onConfirm,
 }: Props) {
-  const cancelRef = useRef<HTMLButtonElement>(null);
-
   return (
-    <AlertDialog
+    <DialogoExcluir
+      titulo={"Excluir categoria"}
       isOpen={!!categoria}
-      leastDestructiveRef={cancelRef}
       onClose={onClose}
+      onConfirm={onConfirm}
+      isLoading={isLoading}
     >
-      <AlertDialogOverlay />
-      <AlertDialogContent mx={{ base: 4 }}>
-        <AlertDialogHeader fontSize="lg" fontWeight="bold">
-          Excluir categoria
-        </AlertDialogHeader>
-
-        <AlertDialogBody>
-          Deseja excluir a categoria <b>{categoria?.name}</b>? Esta ação não
-          pode ser desfeita.
-        </AlertDialogBody>
-
-        <AlertDialogFooter gap={3}>
-          <Button ref={cancelRef} onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button colorScheme="red" isLoading={isLoading} onClick={onConfirm}>
-            Excluir
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      Deseja excluir a categoria <b>{categoria?.name}</b>? Esta ação não pode
+      ser desfeita.
+    </DialogoExcluir>
   );
 }

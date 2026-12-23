@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "react-query";
 import { Menu } from "@/componnents/menu";
 import { useAdmin } from "@/hooks/useAdmin";
@@ -9,14 +9,7 @@ import { RoleType } from "@/types/admin-types";
 import { FaPencil } from "react-icons/fa6";
 import { FaCheck, FaPlus, FaShieldAlt, FaTimes, FaTrash } from "react-icons/fa";
 import {
-  AlertDialog,
-  AlertDialogBody,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogOverlay,
   Box,
-  Button,
   Center,
   Flex,
   Grid,
@@ -30,7 +23,12 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import { useGlassStyles } from "@/componnents/glass";
-import { BotaoPilula, PainelVidro, RotuloSecao } from "@/componnents/glass-ui";
+import {
+  BotaoPilula,
+  DialogoExcluir,
+  PainelVidro,
+  RotuloSecao,
+} from "@/componnents/glass-ui";
 import { ScrollBarcss } from "@/utils/scroll-bar-css";
 
 // Colunas compartilhadas entre o cabeçalho e as linhas
@@ -42,7 +40,6 @@ const COLUNAS = {
 export default function Papeis() {
   const toast = useToast();
   const vidro = useGlassStyles();
-  const cancelRef = useRef<HTMLButtonElement>(null);
   const { listRoles, createRole, renameRole, deleteRole } = useAdmin();
 
   const {
@@ -201,36 +198,16 @@ export default function Papeis() {
       <MenuMobile />
       <Menu />
 
-      <AlertDialog
+      <DialogoExcluir
+        titulo={"Excluir papel"}
         isOpen={!!papelParaExcluir}
-        leastDestructiveRef={cancelRef}
         onClose={() => setPapelParaExcluir(null)}
+        onConfirm={() => papelParaExcluir && handleDeleteRole(papelParaExcluir)}
+        isLoading={isDeleting}
       >
-        <AlertDialogOverlay />
-        <AlertDialogContent mx={{ base: 4 }}>
-          <AlertDialogHeader fontSize="lg" fontWeight="bold">
-            Excluir papel
-          </AlertDialogHeader>
-
-          <AlertDialogBody>
-            Excluir o papel <b>{papelParaExcluir?.name}</b>? Os usuários que têm
-            esse papel vão perdê-lo.
-          </AlertDialogBody>
-
-          <AlertDialogFooter gap={3}>
-            <Button ref={cancelRef} onClick={() => setPapelParaExcluir(null)}>
-              Cancelar
-            </Button>
-            <Button
-              colorScheme="red"
-              isLoading={isDeleting}
-              onClick={() => papelParaExcluir && handleDeleteRole(papelParaExcluir)}
-            >
-              Excluir
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        Excluir o papel <b>{papelParaExcluir?.name}</b>? Os usuários que têm
+        esse papel vão perdê-lo.
+      </DialogoExcluir>
 
       <Box w={"full"} overflow="auto" css={ScrollBarcss} pb={6}>
         <Text

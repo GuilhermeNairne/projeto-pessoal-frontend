@@ -2,8 +2,8 @@ import { useFormik } from "formik";
 import { FaSave } from "react-icons/fa";
 import { usePanels } from "@/hooks/usePanels";
 import { DefaultInput } from "../default-input";
-import { DefaultButton } from "../default-button";
 import {
+  Icon,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -11,12 +11,15 @@ import {
   ModalFooter,
   ModalHeader,
   ModalOverlay,
+  Stack,
   Text,
   useToast,
 } from "@chakra-ui/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuthContext } from "@/contexts/AuthContext";
 import { maskCurrencyInput, parseCurrencyInput } from "@/utils/convert-to-real";
+import { getApiErrorMessage } from "@/utils/get-api-error-message";
+import { BotaoPilula } from "../glass-ui";
 
 type Props = {
   isOpen: boolean;
@@ -27,6 +30,7 @@ export function ModalNovoPainel({ isOpen, onClose }: Props) {
   const toast = useToast();
   const { user } = useAuthContext();
   const { createPanel } = usePanels();
+  const [isLoading, setIsLoading] = useState(false);
   const { values, handleChange, setFieldValue, resetForm } = useFormik({
     initialValues: {
       name: "",
@@ -37,6 +41,7 @@ export function ModalNovoPainel({ isOpen, onClose }: Props) {
 
   async function handleClick() {
     try {
+      setIsLoading(true);
       const params = {
         user_id: user?.id ?? "",
         name: values.name,
@@ -54,11 +59,13 @@ export function ModalNovoPainel({ isOpen, onClose }: Props) {
       });
     } catch (error: any) {
       toast({
-        title: error.response ?? "Erro ao criar painel!",
+        title: getApiErrorMessage(error, "Erro ao criar painel!"),
         status: "error",
         position: "top",
         isClosable: true,
       });
+    } finally {
+      setIsLoading(false);
     }
   }
 
@@ -66,39 +73,45 @@ export function ModalNovoPainel({ isOpen, onClose }: Props) {
     <Modal isOpen={isOpen} onClose={onClose}>
       <ModalOverlay />
       <ModalContent mx={{ base: 4 }}>
-        <ModalHeader display={"flex"} justifyContent={"center"}>
+        <ModalHeader>
           <Text fontSize={"2xl"} fontWeight={"bold"}>
             Novo painel
           </Text>
         </ModalHeader>
         <ModalCloseButton />
         <ModalBody>
-          <DefaultInput
-            placeholder="Informe o nome do painel"
-            position="cima"
-            title="Nome"
-            value={values.name}
-            onChange={handleChange("name")}
-          />
-          <DefaultInput
-            placeholder="Informe o valor da conta"
-            position="cima"
-            title="Valor"
-            value={values.inicial_value}
-            mt="20px"
-            onChange={(e) =>
-              setFieldValue("inicial_value", maskCurrencyInput(e.target.value))
-            }
-          />
+          <Stack spacing={5}>
+            <DefaultInput
+              placeholder="Ex.: Conta corrente"
+              position="cima"
+              title="Nome"
+              value={values.name}
+              onChange={handleChange("name")}
+            />
+            <DefaultInput
+              placeholder="R$ 0,00"
+              position="cima"
+              title="Saldo inicial"
+              mono
+              value={values.inicial_value}
+              onChange={(e) =>
+                setFieldValue("inicial_value", maskCurrencyInput(e.target.value))
+              }
+            />
+          </Stack>
         </ModalBody>
 
-        <ModalFooter display={"flex"} justifyContent={"center"}>
-          <DefaultButton
-            icon={FaSave}
-            title="Salvar"
-            w="150px"
+        <ModalFooter mt={4}>
+          <BotaoPilula
+            h={"40px"}
+            px={5}
+            leftIcon={<Icon as={FaSave} boxSize={"13px"} />}
+            isLoading={isLoading}
+            isDisabled={!values.name.trim()}
             onClick={handleClick}
-          />
+          >
+            Salvar
+          </BotaoPilula>
         </ModalFooter>
       </ModalContent>
     </Modal>

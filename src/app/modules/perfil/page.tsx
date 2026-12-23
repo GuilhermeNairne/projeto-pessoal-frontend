@@ -17,12 +17,6 @@ import {
   useColorModeValue,
   useDisclosure,
   useToast,
-  AlertDialog,
-  AlertDialogBody,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogOverlay,
 } from "@chakra-ui/react";
 import { FaCamera, FaSave, FaTrash, FaPencilAlt } from "react-icons/fa";
 import { Menu } from "@/componnents/menu";
@@ -33,7 +27,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { passwordPolicySchema } from "@/schemas/auth.schema";
 import { getApiErrorMessage } from "@/utils/get-api-error-message";
 import { useGlassStyles } from "@/componnents/glass";
-import { BotaoPilula, PainelVidro, RotuloSecao } from "@/componnents/glass-ui";
+import {
+  BotaoPilula,
+  DialogoExcluir,
+  PainelVidro,
+  RotuloSecao,
+} from "@/componnents/glass-ui";
 import { ScrollBarcss } from "@/utils/scroll-bar-css";
 
 const defaultPicture =
@@ -56,7 +55,6 @@ export default function Perfil() {
     "rgba(248, 113, 113, 0.28)",
   );
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
   const { isOpen, onOpen, onClose } = useDisclosure();
 
   const [profilePicture, setProfilePicture] = useState<string>(
@@ -571,55 +569,33 @@ export default function Perfil() {
         </PainelVidro>
       </Box>
 
-      <AlertDialog
+      <DialogoExcluir
+        titulo={"Excluir conta"}
+        rotuloConfirmar={"Excluir conta"}
         isOpen={isOpen}
-        leastDestructiveRef={cancelRef}
         onClose={handleCloseDeleteDialog}
+        onConfirm={handleDeleteAccount}
+        isLoading={isDeletingAccount}
       >
-        <AlertDialogOverlay />
+        <Text mb={3}>
+          Tem certeza que deseja excluir sua conta <b>{user?.name}</b>?
+        </Text>
+        <Text color={vidro.textoSuave} fontSize={"sm"} mb={4}>
+          Esta ação é permanente e não pode ser desfeita. Todos os dados
+          associados à sua conta, incluindo contas financeiras, tarefas,
+          categorias e notificações cadastradas, serão excluídos
+          definitivamente.
+        </Text>
 
-        <AlertDialogContent>
-          <AlertDialogHeader fontSize="lg" fontWeight="bold">
-            Excluir conta
-          </AlertDialogHeader>
-
-          <AlertDialogBody>
-            <Text mb={3}>
-              Tem certeza que deseja excluir sua conta <b>{user?.name}</b>?
-            </Text>
-            <Text color={"text.muted"} fontSize={"sm"} mb={4}>
-              Esta ação é permanente e não pode ser desfeita. Todos os dados
-              associados à sua conta, incluindo contas financeiras, tarefas,
-              categorias e notificações cadastradas, serão excluídos
-              definitivamente.
-            </Text>
-
-            <DefaultInput
-              position="cima"
-              title="Confirme sua senha"
-              placeholder="Informe sua senha atual"
-              type="password"
-              value={deleteAccountPassword}
-              onChange={(e) => setDeleteAccountPassword(e.target.value)}
-            />
-          </AlertDialogBody>
-
-          <AlertDialogFooter>
-            <Button ref={cancelRef} onClick={handleCloseDeleteDialog}>
-              Cancelar
-            </Button>
-
-            <Button
-              colorScheme="red"
-              ml={3}
-              isLoading={isDeletingAccount}
-              onClick={handleDeleteAccount}
-            >
-              Excluir conta
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        <DefaultInput
+          position="cima"
+          title="Confirme sua senha"
+          placeholder="Informe sua senha atual"
+          type="password"
+          value={deleteAccountPassword}
+          onChange={(e) => setDeleteAccountPassword(e.target.value)}
+        />
+      </DialogoExcluir>
     </Flex>
   );
 }

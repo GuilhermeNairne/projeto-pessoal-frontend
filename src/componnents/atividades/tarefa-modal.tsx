@@ -1,6 +1,8 @@
 import {
-  Badge,
+  Box,
   Checkbox,
+  Flex,
+  Icon,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -9,11 +11,12 @@ import {
   ModalHeader,
   ModalOverlay,
   Select,
+  SimpleGrid,
   Stack,
   Text,
+  useDisclosure,
   useToast,
 } from "@chakra-ui/react";
-import { DefaultButton } from "../default-button";
 import { FaSave, FaTrash } from "react-icons/fa";
 import { DefaultInput } from "../default-input";
 import { DefatultTextarea } from "../financial/default-textarea";
@@ -23,6 +26,14 @@ import { ListTarefasReturnType, useTarefas } from "@/hooks/useTarefas";
 import { useQuery } from "react-query";
 import { useAuthContext } from "@/contexts/AuthContext";
 import { useState } from "react";
+import { useGlassStyles } from "../glass";
+import {
+  BotaoExcluir,
+  BotaoPilula,
+  DialogoExcluir,
+  RotuloCampo,
+  useEstiloCampo,
+} from "../glass-ui";
 
 type Props = {
   isOpen: boolean;
@@ -44,6 +55,9 @@ function getErrorMessage(error: any, fallback: string) {
 
 export function TarefaModal({ isOpen, onClose, tarefa, reload }: Props) {
   const toast = useToast();
+  const vidro = useGlassStyles();
+  const estiloCampo = useEstiloCampo();
+  const confirmacao = useDisclosure();
   const hoje = brToIso(new Date().toLocaleDateString("pt-BR"));
   const { user } = useAuthContext();
   const tempoMinutos = tarefa?.tempo ?? 0;
@@ -148,6 +162,8 @@ export function TarefaModal({ isOpen, onClose, tarefa, reload }: Props) {
         title: "Tarefa deletada com sucesso!",
       });
 
+      confirmacao.onClose();
+
       onClose();
       reload();
       resetForm();
@@ -158,6 +174,7 @@ export function TarefaModal({ isOpen, onClose, tarefa, reload }: Props) {
         status: "error",
         title: "Erro ao deletar tarefa!",
       });
+      confirmacao.onClose();
     } finally {
       setIsLoading(false);
     }
@@ -189,130 +206,177 @@ export function TarefaModal({ isOpen, onClose, tarefa, reload }: Props) {
     }
   }
 
+  const temCategorias = !!categorias && categorias.data.length > 0;
+
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="xl">
-      <ModalOverlay />
-      <ModalContent mx={{ base: 4 }}>
-        <ModalHeader display={"flex"}>
-          <Text fontSize={"2xl"} fontWeight={"bold"}>
-            {!tarefa?.id ? "Adicionar tarefa" : "Editar tarefa"}
-          </Text>
-        </ModalHeader>
-        <ModalCloseButton />
-        <ModalBody>
-          <DefaultInput
-            placeholder="Informe o nome da tarefa"
-            position="cima"
-            title="Tarefa"
-            value={values.nome}
-            onChange={handleChange("nome")}
-          />
-          <DefatultTextarea
-            placeholder="Informe a descrição da tarefa"
-            position="cima"
-            title="Descrição"
-            mt="5"
-            value={values.descricao}
-            onChange={handleChange("descricao")}
-          />
+    <>
+      <Modal isOpen={isOpen} onClose={onClose} size="xl" scrollBehavior="inside">
+        <ModalOverlay />
+        <ModalContent mx={{ base: 4 }}>
+          <ModalHeader>
+            <Text fontSize={"2xl"} fontWeight={"bold"}>
+              {!tarefa?.id ? "Adicionar tarefa" : "Editar tarefa"}
+            </Text>
+          </ModalHeader>
+          <ModalCloseButton />
 
-          <DefaultInput
-            placeholder="Informe o tempo da tarefa"
-            position="cima"
-            title="Tempo"
-            mt="5"
-            type={"time"}
-            value={values.tempo}
-            onChange={handleChange("tempo")}
-          />
-
-          <Stack mt={5}>
-            <Text fontWeight={"bold"}>Categoria</Text>
-            <Select
-              placeholder="Selecione a categoria"
-              w={"full"}
-              textColor={"text.primary"}
-              bg={"surface.card"}
-              borderColor={"border.default"}
-              value={values.categoriaId}
-              borderRadius={"10px"}
-              onChange={handleChange("categoriaId")}
-            >
-              {categorias && categorias.data.length > 0 ? (
-                categorias.data.map((category, index) => (
-                  <option key={index} value={category.id}>
-                    {category.nome}{" "}
-                  </option>
-                ))
-              ) : (
-                <option value="">""</option>
-              )}
-            </Select>
-          </Stack>
-
-          <DefaultInput
-            title="Data"
-            placeholder="Informe a data da tarefa"
-            position="cima"
-            mt="20px"
-            type="date"
-            value={values.data}
-            onChange={handleChange("data")}
-          />
-
-          <Stack mt={5}>
-            <Checkbox
-              isChecked={values.enviarAviso}
-              onChange={(e) => setFieldValue("enviarAviso", e.target.checked)}
-              colorScheme="blue"
-            >
-              <Text fontWeight={"bold"}>Enviar aviso</Text>
-            </Checkbox>
-          </Stack>
-
-          {values.enviarAviso && (
-            <>
+          <ModalBody>
+            <Stack spacing={5}>
               <DefaultInput
-                title="Data do aviso"
-                placeholder="Informe a data do aviso"
+                placeholder="Ex.: Estudar inglês"
                 position="cima"
-                mt="20px"
-                type="date"
-                min={hoje}
-                value={values.dataAviso}
-                onChange={handleChange("dataAviso")}
+                title="Tarefa"
+                value={values.nome}
+                onChange={handleChange("nome")}
               />
-              {tarefa?.notificacao && !tarefa.notificacao.isCurrent && (
-                <Stack mt={2} direction={"row"} alignItems={"center"}>
-                  <Badge colorScheme="gray">Aviso enviado</Badge>
-                  <Text fontSize={"sm"} color={"text.muted"}>
-                    Alterar a data reativa o aviso.
+
+              <DefatultTextarea
+                placeholder="Detalhes da tarefa"
+                position="cima"
+                title="Descrição"
+                value={values.descricao}
+                onChange={handleChange("descricao")}
+              />
+
+              <Stack spacing={2}>
+                <RotuloCampo htmlFor="tarefa-categoria">Categoria</RotuloCampo>
+                <Select
+                  id="tarefa-categoria"
+                  h={"42px"}
+                  placeholder={
+                    temCategorias
+                      ? "Selecione a categoria"
+                      : "Nenhuma categoria. Crie uma em Categorias"
+                  }
+                  isDisabled={!temCategorias}
+                  value={values.categoriaId}
+                  onChange={handleChange("categoriaId")}
+                  {...estiloCampo}
+                >
+                  {categorias?.data.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.nome}
+                    </option>
+                  ))}
+                </Select>
+              </Stack>
+
+              <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={5}>
+                <DefaultInput
+                  placeholder="Informe a duração da tarefa"
+                  position="cima"
+                  title="Duração (hh:mm)"
+                  type={"time"}
+                  value={values.tempo}
+                  onChange={handleChange("tempo")}
+                />
+
+                <DefaultInput
+                  title="Data"
+                  placeholder="Informe a data da tarefa"
+                  position="cima"
+                  type="date"
+                  value={values.data}
+                  onChange={handleChange("data")}
+                />
+              </SimpleGrid>
+
+              {/* Aviso por notificação */}
+              <Box
+                p={4}
+                borderRadius={"12px"}
+                bg={vidro.rowBg}
+                border={"1px solid"}
+                borderColor={vidro.hairline}
+              >
+                <Checkbox
+                  isChecked={values.enviarAviso}
+                  onChange={(e) => setFieldValue("enviarAviso", e.target.checked)}
+                  colorScheme="blue"
+                  alignItems={"flex-start"}
+                >
+                  <Text fontSize={"sm"} fontWeight={"semibold"} color={"text.primary"}>
+                    Enviar aviso
                   </Text>
-                </Stack>
-              )}
-            </>
-          )}
-        </ModalBody>
-        <ModalFooter gap={5} mt={"30px"} display={"flex"}>
-          {tarefa?.nome && (
-            <DefaultButton
-              icon={FaTrash}
-              title="Excluir"
-              bg="linear(to-r, #41150f, #650d0d)"
-              onClick={() => handleDeleteTarafe()}
-              w="150px"
+                  <Text fontSize={"sm"} color={vidro.textoSuave}>
+                    Cria uma notificação para lembrar desta tarefa na data
+                    escolhida.
+                  </Text>
+                </Checkbox>
+
+                {values.enviarAviso && (
+                  <Box mt={4} maxW={{ base: "100%", sm: "50%" }} pr={{ sm: 2.5 }}>
+                    <DefaultInput
+                      title="Data do aviso"
+                      placeholder="Informe a data do aviso"
+                      position="cima"
+                      type="date"
+                      min={hoje}
+                      value={values.dataAviso}
+                      onChange={handleChange("dataAviso")}
+                    />
+                    {tarefa?.notificacao && !tarefa.notificacao.isCurrent && (
+                      <Flex mt={2} gap={2} align={"center"} flexWrap={"wrap"}>
+                        <Text
+                          px={2}
+                          py={"1px"}
+                          borderRadius={"full"}
+                          bg={vidro.chipBg}
+                          color={vidro.azul}
+                          fontSize={"10px"}
+                          fontWeight={"bold"}
+                          letterSpacing={"0.08em"}
+                          textTransform={"uppercase"}
+                        >
+                          Aviso enviado
+                        </Text>
+                        <Text fontSize={"sm"} color={vidro.textoSuave}>
+                          Alterar a data reativa o aviso.
+                        </Text>
+                      </Flex>
+                    )}
+                  </Box>
+                )}
+              </Box>
+            </Stack>
+          </ModalBody>
+
+          <ModalFooter gap={3} mt={4} justifyContent={"space-between"}>
+            {tarefa?.id ? (
+              <BotaoExcluir
+                leftIcon={<Icon as={FaTrash} boxSize={"12px"} />}
+                isDisabled={isLoading}
+                onClick={confirmacao.onOpen}
+              >
+                Excluir
+              </BotaoExcluir>
+            ) : (
+              <Box />
+            )}
+
+            <BotaoPilula
+              h={"40px"}
+              px={5}
+              leftIcon={<Icon as={FaSave} boxSize={"13px"} />}
               isLoading={isLoading}
-            />
-          )}
-          <DefaultButton
-            icon={FaSave}
-            title="Salvar"
-            w="150px"
-            isLoading={isLoading}
-            onClick={() => handleSubmit()}
-          />
-        </ModalFooter>
-      </ModalContent>
-    </Modal>
+              onClick={() => handleSubmit()}
+            >
+              Salvar
+            </BotaoPilula>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+
+      <DialogoExcluir
+        titulo={"Excluir tarefa"}
+        isOpen={confirmacao.isOpen}
+        onClose={confirmacao.onClose}
+        onConfirm={() => handleDeleteTarafe()}
+        isLoading={isLoading}
+      >
+        Excluir a tarefa <b>{tarefa?.nome}</b>? Esta ação não pode ser
+        desfeita.
+      </DialogoExcluir>
+    </>
   );
 }
