@@ -25,9 +25,19 @@ type GlassCardProps = {
   valor: string;
   icon: IconType;
   destaque?: boolean;
+  // Com onClick o card vira um botão selecionável (ex.: escolher o painel)
+  onClick?: () => void;
+  selecionado?: boolean;
 };
 
-function GlassCard({ label, valor, icon, destaque = false }: GlassCardProps) {
+export function GlassCard({
+  label,
+  valor,
+  icon,
+  destaque = false,
+  onClick,
+  selecionado = false,
+}: GlassCardProps) {
   const vidro = useGlassStyles();
   const ambarVidro = useColorModeValue(
     "linear-gradient(135deg, rgba(255, 250, 240, 0.78) 0%, rgba(255, 214, 150, 0.45) 100%)",
@@ -44,6 +54,11 @@ function GlassCard({ label, valor, icon, destaque = false }: GlassCardProps) {
 
   return (
     <Box
+      as={onClick ? "button" : "div"}
+      onClick={onClick}
+      aria-pressed={onClick ? selecionado : undefined}
+      w="100%"
+      textAlign="left"
       position="relative"
       zIndex={1}
       display="flex"
@@ -55,8 +70,19 @@ function GlassCard({ label, valor, icon, destaque = false }: GlassCardProps) {
       borderRadius="16px"
       bg={destaque ? ambarVidro : vidro.bg}
       border="1px solid"
-      borderColor={destaque ? ambarBorda : vidro.border}
-      boxShadow={vidro.shadow}
+      borderColor={
+        destaque ? ambarBorda : selecionado ? vidro.azul : vidro.border
+      }
+      boxShadow={
+        selecionado
+          ? `${vidro.shadow}, inset 0 0 0 1px ${vidro.azul}`
+          : vidro.shadow
+      }
+      _focusVisible={{
+        outline: "2px solid",
+        outlineColor: vidro.azul,
+        outlineOffset: "2px",
+      }}
       backdropFilter={GLASS_BLUR}
       sx={{
         WebkitBackdropFilter: GLASS_BLUR,
@@ -68,7 +94,11 @@ function GlassCard({ label, valor, icon, destaque = false }: GlassCardProps) {
       }}
       _hover={{
         transform: "translateY(-2px)",
-        borderColor: destaque ? ambarBordaHover : vidro.borderHover,
+        borderColor: destaque
+          ? ambarBordaHover
+          : selecionado
+            ? vidro.azul
+            : vidro.borderHover,
       }}
     >
       <HStack gap={3}>
@@ -101,7 +131,7 @@ function GlassCard({ label, valor, icon, destaque = false }: GlassCardProps) {
       <HStack gap={2} align="baseline">
         <Text
           fontSize="sm"
-          color={destaque ? "accent.text" : "text.muted"}
+          color={destaque ? "accent.text" : vidro.textoSuave}
           opacity={0.8}
           fontFamily="var(--font-geist-mono)"
         >

@@ -156,7 +156,7 @@ export function GraficoGastosMes({
           Nenhum movimento registrado nesse mês
         </Text>
       ) : (
-        <Stack>
+        <Stack mt={filtroExterno ? 4 : 0}>
           {isLoadingGraphics ? (
             <Center mt={20}>
               <Spinner size={"lg"} />
