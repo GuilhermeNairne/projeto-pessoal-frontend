@@ -18,25 +18,32 @@ import {
   FaChevronLeft,
   FaChevronRight,
   FaChevronUp,
+  FaFilter,
   FaPencilAlt,
   FaTrash,
 } from "react-icons/fa";
+import { IoArrowDown, IoArrowUp } from "react-icons/io5";
 import {
   Box,
   Center,
   Flex,
+  Grid,
   HStack,
   Icon,
+  IconButton,
   Spinner,
   Stack,
   Text,
+  useColorModeValue,
   useToast,
 } from "@chakra-ui/react";
+import { useGlassStyles } from "@/componnents/glass";
+import { BotaoPilula, PainelVidro } from "@/componnents/glass-ui";
+import { ScrollBarcss } from "@/utils/scroll-bar-css";
 
-import {
-  IoChevronDownCircleOutline,
-  IoChevronUpCircleOutline,
-} from "react-icons/io5";
+// Colunas compartilhadas entre o cabeçalho e as linhas (desktop)
+const COLUNAS_LG =
+  "minmax(0, 1.6fr) minmax(0, 1fr) 150px 110px 56px 80px";
 
 // Primeira, última, atual e vizinhas; "..." no lugar dos intervalos.
 function getPaginas(atual: number, total: number): (number | "...")[] {
@@ -134,6 +141,44 @@ export default function Movimentacoes() {
     }
   }
 
+
+  const vidro = useGlassStyles();
+  const textoAtivo = useColorModeValue("white", "#0B1220");
+  const paginaAtual = result?.data.pagination.page ?? actualPage;
+  const naPrimeira = paginaAtual <= 1;
+  const naUltima = paginaAtual >= totalPages;
+
+  // Filtros que restringem a lista (a ordenação não conta)
+  const totalFiltros = [
+    filtros?.name?.trim(),
+    filtros?.movement_type,
+    filtros?.category_id,
+  ].filter(Boolean).length;
+
+  const corCategoria = (id: number) =>
+    categories?.data.find((categoria) => categoria.id === id)?.color;
+
+  const estiloCabecalho = {
+    fontSize: "xs",
+    fontWeight: "bold",
+    letterSpacing: "0.14em",
+    textTransform: "uppercase",
+    color: vidro.textoSuave,
+  } as const;
+
+  const estiloSeta = {
+    size: "sm",
+    borderRadius: "full",
+    bg: vidro.rowBg,
+    border: "1px solid",
+    borderColor: vidro.hairline,
+    color: vidro.azul,
+    _hover: { bg: vidro.chipBg },
+    _active: { bg: vidro.chipBgHover },
+  } as const;
+
+  const filtrosAbertos = activeModal === "filtros";
+
   return (
     <Flex
       w={"100%"}
@@ -152,274 +197,274 @@ export default function Movimentacoes() {
         minH={0}
         flexDir={"column"}
         overflowY={"auto"}
-        sx={{
-          "::-webkit-scrollbar": {
-            display: "none",
-          },
-          scrollbarWidth: "none",
-          msOverflowStyle: "none",
-        }}
+        css={ScrollBarcss}
+        pb={6}
       >
-        <HStack
-          display={"flex"}
+        <Flex
           justifyContent={"space-between"}
           alignItems={"center"}
-          mt={"35px"}
-          mb={activeModal ? 5 : 0}
+          mt={"10px"}
+          gap={3}
           flexShrink={0}
         >
-          <Text fontSize={"2xl"} fontWeight={"bold"}>
+          <Text
+            fontSize={{ base: "2xl", lg: "3xl" }}
+            fontWeight={"bold"}
+            color={"text.primary"}
+          >
             Entradas e saídas
           </Text>
-          <Box
-            onClick={() =>
-              activeModal === "filtros"
-                ? setActiveModal(null)
-                : setActiveModal("filtros")
+          <BotaoPilula
+            aria-expanded={filtrosAbertos}
+            aria-controls={"painel-filtros"}
+            leftIcon={<Icon as={FaFilter} boxSize={"12px"} />}
+            rightIcon={
+              <Icon
+                as={filtrosAbertos ? FaChevronUp : FaChevronDown}
+                boxSize={"10px"}
+              />
             }
-            display={"flex"}
-            flexDir={"row"}
-            alignItems={"center"}
-            gap={3}
+            onClick={() => setActiveModal(filtrosAbertos ? null : "filtros")}
           >
-            <Text fontSize={"lg"}>Filtrar por</Text>
-            <Icon
-              as={activeModal === "filtros" ? FaChevronUp : FaChevronDown}
-              boxSize={"5"}
-            />
-          </Box>
-        </HStack>
+            Filtros{totalFiltros > 0 ? ` · ${totalFiltros}` : ""}
+          </BotaoPilula>
+        </Flex>
 
-        <Box flexShrink={0}>
+        <Box id={"painel-filtros"} flexShrink={0}>
           <Filtros
             id_panel={id_panel ?? ""}
-            open={activeModal === "filtros"}
+            open={filtrosAbertos}
             filtrosValues={aplicarFiltros}
           />
         </Box>
 
-        <Stack mt={5} flex={1} minH={"300px"}>
-          <Box
-            display={"flex"}
-            flexDir={"row"}
-            bg={"menu_principal"}
-            borderRadius={"5px"}
-            w={"full"}
-            flexShrink={0}
-            h={activeModal === "filtros" ? "40px" : "45px"}
+        <PainelVidro mt={6} display={"flex"} flexDir={"column"} flexShrink={0}>
+          <Grid
+            display={{ base: "none", lg: "grid" }}
+            templateColumns={COLUNAS_LG}
+            gap={4}
+            h={"32px"}
             alignItems={"center"}
             px={"15px"}
+            borderBottom={"1px solid"}
+            borderColor={vidro.hairline}
           >
-            <Text w={{ base: "45%", lg: "25%" }} color={"white"}>
-              Movimentação
-            </Text>
-            <Text
-              w={"20%"}
-              color={"white"}
-              display={{ base: "none", lg: "block" }}
-            >
-              Categoria
-            </Text>
-            <Text w={{ base: "30%", lg: "15%" }} color={"white"}>
+            <Text {...estiloCabecalho}>Movimentação</Text>
+            <Text {...estiloCabecalho}>Categoria</Text>
+            <Text {...estiloCabecalho} textAlign={"right"}>
               Valor
             </Text>
-            <Text
-              w={"15%"}
-              color={"white"}
-              display={{ base: "none", lg: "block" }}
-            >
-              Data
-            </Text>
-            <Text w={"15%"} color={"white"}>
+            <Text {...estiloCabecalho}>Data</Text>
+            <Text {...estiloCabecalho} textAlign={"center"}>
               Tipo
             </Text>
-            <Text w={{ base: "5%", lg: "10%" }} color={"white"}></Text>
-            <Text w={{ base: "5%", lg: "10%" }} color={"white"}></Text>
-          </Box>
-          <Flex
-            w={"full"}
-            flexDir={"column"}
-            gap={3}
-            flex={1}
-            minH={0}
-            borderRadius={"5px"}
-            overflowY="auto"
-            sx={{
-              "::-webkit-scrollbar": {
-                display: "none",
-              },
-              scrollbarWidth: "none",
-              msOverflowStyle: "none",
-            }}
-          >
-            {result && result.data.movements.length > 0 ? (
-              result.data.movements.map((occ, index) => (
-                <Box
-                  boxShadow="md"
-                  display="flex"
-                  flexDir="row"
-                  bg={index % 2 === 0 ? "surface.stripe.odd" : "surface.stripe.even"}
-                  borderRadius={"5px"}
-                  w="full"
-                  h="35px"
-                  flexShrink={0}
-                  alignItems="center"
-                  px="15px"
-                  py={"10px"}
-                >
-                  <Text
-                    w={{ base: "45%", lg: "23%" }}
-                    pr={{ base: 2, lg: 0 }}
-                    color="text.primary"
-                    fontSize={{ base: "sm", lg: "md" }}
-                    whiteSpace={{ base: "nowrap", lg: "normal" }}
-                    overflow={{ base: "hidden", lg: "visible" }}
-                    textOverflow={"ellipsis"}
-                  >
-                    {occ.name}
-                  </Text>
-                  <Text
-                    w="18%"
-                    color="text.primary"
-                    display={{ base: "none", lg: "block" }}
-                  >
-                    {occ.categories?.name}
-                  </Text>
-                  <Text
-                    w={{ base: "30%", lg: "12%" }}
-                    color="text.primary"
-                    fontSize={{ base: "sm", lg: "md" }}
-                    whiteSpace={"nowrap"}
-                  >
-                    R$ {formatarValorBR(occ.value)}
-                  </Text>
-                  <Text
-                    w="16%"
-                    color="text.primary"
-                    display={{ base: "none", lg: "block" }}
-                  >
-                    {ConvertDataToBR(occ.date)}
-                  </Text>
+            <Box />
+          </Grid>
 
-                  <HStack w={{ base: "15%", lg: "29%" }}>
-                    <Icon
-                      as={
-                        occ.movement_type === "IN"
-                          ? IoChevronUpCircleOutline
-                          : IoChevronDownCircleOutline
-                      }
-                      color={occ.movement_type === "IN" ? "green" : "red"}
-                      boxSize="5"
-                    />
-                  </HStack>
-
-                  <Icon
-                    w={{ base: "5%", lg: "2%" }}
-                    as={FaTrash}
-                    onClick={() => setMovementToDelete(occ)}
-                  />
-                  <Icon
-                    w={{ base: "5%", lg: "2%" }}
-                    ml={{ base: 2, lg: 0 }}
-                    as={FaPencilAlt}
-                    onClick={() => setEditingMovement(occ)}
-                  />
-                </Box>
-              ))
-            ) : isLoading ? (
-              <Center mt={20}>
+          <Stack mt={{ base: 0, lg: 2 }} gap={2} minH={"240px"}>
+            {isLoading ? (
+              <Center py={16}>
                 <Spinner size={"lg"} />
               </Center>
+            ) : result && result.data.movements.length > 0 ? (
+              result.data.movements.map((occ, index) => {
+                const entrada = occ.movement_type === "IN";
+                const cor = corCategoria(occ.category_id);
+
+                return (
+                  <Grid
+                    key={occ.id ?? index}
+                    templateColumns={{
+                      base: "minmax(0, 1fr) auto auto",
+                      lg: COLUNAS_LG,
+                    }}
+                    templateAreas={{
+                      base: `"nome valor tipo" "categoria data acoes"`,
+                      lg: `"nome categoria valor data tipo acoes"`,
+                    }}
+                    columnGap={{ base: 3, lg: 4 }}
+                    rowGap={1}
+                    alignItems={"center"}
+                    minH={"48px"}
+                    px={{ base: "12px", lg: "15px" }}
+                    py={{ base: 2.5, lg: 1.5 }}
+                    bg={vidro.rowBg}
+                    borderRadius={"10px"}
+                    transition={"background-color 0.2s ease"}
+                    _hover={{ bg: vidro.rowBgHover }}
+                  >
+                    <Text
+                      gridArea={"nome"}
+                      fontWeight={"medium"}
+                      color={"text.primary"}
+                      noOfLines={1}
+                      title={occ.name}
+                    >
+                      {occ.name}
+                    </Text>
+
+                    <HStack gridArea={"categoria"} gap={2} minW={0}>
+                      {cor && (
+                        <Box
+                          flexShrink={0}
+                          boxSize={"8px"}
+                          borderRadius={"full"}
+                          bg={cor}
+                        />
+                      )}
+                      <Text
+                        fontSize={"sm"}
+                        color={vidro.textoSuave}
+                        noOfLines={1}
+                      >
+                        {occ.categories?.name ?? "—"}
+                      </Text>
+                    </HStack>
+
+                    <Text
+                      gridArea={"valor"}
+                      textAlign={"right"}
+                      fontWeight={"semibold"}
+                      color={"text.primary"}
+                      fontFamily={"var(--font-geist-mono)"}
+                      whiteSpace={"nowrap"}
+                      sx={{ fontVariantNumeric: "tabular-nums" }}
+                    >
+                      <Text as="span" fontSize={"xs"} color={vidro.textoSuave}>
+                        R${" "}
+                      </Text>
+                      {formatarValorBR(occ.value)}
+                    </Text>
+
+                    <Text
+                      gridArea={"data"}
+                      fontSize={"sm"}
+                      color={vidro.textoSuave}
+                      fontFamily={"var(--font-geist-mono)"}
+                      textAlign={{ base: "right", lg: "left" }}
+                      whiteSpace={"nowrap"}
+                    >
+                      {ConvertDataToBR(occ.date)}
+                    </Text>
+
+                    <Flex gridArea={"tipo"} justify={"center"}>
+                      <Flex
+                        boxSize={"26px"}
+                        align={"center"}
+                        justify={"center"}
+                        borderRadius={"full"}
+                        bg={entrada ? vidro.entradaBg : vidro.saidaBg}
+                        role={"img"}
+                        aria-label={entrada ? "Entrada" : "Saída"}
+                      >
+                        <Icon
+                          as={entrada ? IoArrowUp : IoArrowDown}
+                          color={entrada ? vidro.entrada : vidro.saida}
+                          boxSize={"14px"}
+                        />
+                      </Flex>
+                    </Flex>
+
+                    <HStack gridArea={"acoes"} gap={0} justifyContent={"flex-end"}>
+                      <IconButton
+                        aria-label={`Editar ${occ.name}`}
+                        icon={<Icon as={FaPencilAlt} boxSize="13px" />}
+                        size="sm"
+                        variant="ghost"
+                        color={vidro.textoSuave}
+                        _hover={{ color: vidro.azul, bg: vidro.chipBg }}
+                        onClick={() => setEditingMovement(occ)}
+                      />
+                      <IconButton
+                        aria-label={`Excluir ${occ.name}`}
+                        icon={<Icon as={FaTrash} boxSize="12px" />}
+                        size="sm"
+                        variant="ghost"
+                        color={vidro.textoSuave}
+                        _hover={{ color: vidro.saida, bg: vidro.saidaBg }}
+                        onClick={() => setMovementToDelete(occ)}
+                      />
+                    </HStack>
+                  </Grid>
+                );
+              })
             ) : (
-              <Center mt={20}>
-                <Text fontSize={"lg"} fontWeight={"bold"} color={"text.muted"}>
-                  Nenhuma movimentação registrada!
+              <Center py={16} px={4}>
+                <Text textAlign={"center"} color={vidro.textoSuave}>
+                  {totalFiltros > 0
+                    ? "Nenhuma movimentação encontrada. Ajuste ou limpe os filtros."
+                    : "Nenhuma movimentação registrada ainda."}
                 </Text>
               </Center>
             )}
-          </Flex>
+          </Stack>
 
-          <HStack
-            display={"flex"}
-            justifyContent={"center"}
-            alignItems={"center"}
-            mt={{ base: 4, lg: 10 }}
-            flexShrink={0}
-            flexWrap={"wrap"}
-          >
-            <Box
-              borderRadius={4}
-              w={`25px`}
-              h={`25px`}
-              display={"flex"}
-              justifyContent={`center`}
-              alignItems={`center`}
-              onClick={() => actualPage > 1 && setActualPage(actualPage - 1)}
-              bg={
-                result?.data.pagination.page === 1
-                  ? "gray.500"
-                  : "menu_principal"
-              }
+          {/* Paginação */}
+          {totalPages > 1 && (
+            <HStack
+              as="nav"
+              aria-label={"Paginação"}
+              justifyContent={"center"}
+              alignItems={"center"}
+              mt={6}
+              gap={1.5}
+              flexWrap={"wrap"}
             >
-              <Icon as={FaChevronLeft} color={`white`} />
-            </Box>
-            {pages.map((page, index) =>
-              page === "..." ? (
-                <Box
-                  key={`reticencias-${index}`}
-                  w={`25px`}
-                  h={`25px`}
-                  display={"flex"}
-                  justifyContent={`center`}
-                  alignItems={`center`}
-                >
-                  <Text fontWeight={`bold`} fontSize={`md`}>
+              <IconButton
+                aria-label={"Página anterior"}
+                icon={<Icon as={FaChevronLeft} boxSize="10px" />}
+                isDisabled={naPrimeira}
+                onClick={() => setActualPage(paginaAtual - 1)}
+                {...estiloSeta}
+              />
+              {pages.map((page, index) =>
+                page === "..." ? (
+                  <Text
+                    key={`reticencias-${index}`}
+                    w={"28px"}
+                    textAlign={"center"}
+                    color={vidro.textoSuave}
+                    aria-hidden
+                  >
                     …
                   </Text>
-                </Box>
-              ) : (
-                <Stack key={page}>
+                ) : (
                   <Box
-                    borderRadius={4}
-                    w={`25px`}
-                    h={`25px`}
-                    display={"flex"}
-                    justifyContent={`center`}
-                    alignItems={`center`}
-                    bg={"menu_principal"}
+                    key={page}
+                    as="button"
+                    type="button"
+                    aria-label={`Página ${page}`}
+                    aria-current={page === paginaAtual ? "page" : undefined}
                     onClick={() => setActualPage(page)}
+                    boxSize={"32px"}
+                    borderRadius={"full"}
+                    bg={page === paginaAtual ? vidro.azul : "transparent"}
+                    color={page === paginaAtual ? textoAtivo : "text.primary"}
+                    fontSize={"sm"}
+                    fontWeight={page === paginaAtual ? "bold" : "medium"}
+                    fontFamily={"var(--font-geist-mono)"}
+                    transition={"background-color 0.15s ease"}
+                    _hover={page === paginaAtual ? undefined : { bg: vidro.chipBg }}
+                    _focusVisible={{
+                      outline: "2px solid",
+                      outlineColor: vidro.azul,
+                      outlineOffset: "2px",
+                    }}
                   >
-                    <Text fontWeight={`bold`} fontSize={`md`} color={`white`}>
-                      {page}
-                    </Text>
+                    {page}
                   </Box>
-                  {result?.data.pagination.page === page ? (
-                    <Box w={`25px`} bg={`menu_principal`} h={`2px`} />
-                  ) : null}
-                </Stack>
-              ),
-            )}
-            <Box
-              borderRadius={4}
-              w={`25px`}
-              h={`25px`}
-              display={"flex"}
-              justifyContent={`center`}
-              alignItems={`center`}
-              onClick={() =>
-                actualPage < totalPages && setActualPage(actualPage + 1)
-              }
-              bg={
-                result?.data.pagination.totalPages ===
-                result?.data.pagination.page
-                  ? "gray.500"
-                  : "menu_principal"
-              }
-            >
-              <Icon as={FaChevronRight} color={`white`} />
-            </Box>
-          </HStack>
-        </Stack>
+                ),
+              )}
+              <IconButton
+                aria-label={"Próxima página"}
+                icon={<Icon as={FaChevronRight} boxSize="10px" />}
+                isDisabled={naUltima}
+                onClick={() => setActualPage(paginaAtual + 1)}
+                {...estiloSeta}
+              />
+            </HStack>
+          )}
+        </PainelVidro>
       </Flex>
 
       <ModalRegistrarMovimento

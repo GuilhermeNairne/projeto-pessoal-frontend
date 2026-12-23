@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useFormik } from "formik";
-import { SketchPicker } from "react-color";
+import { SeletorCor } from "../seletor-cor";
 import { FaSave, FaTrash } from "react-icons/fa";
 import {
+  Box,
+  Icon,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -15,7 +17,7 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import { DefaultInput } from "../default-input";
-import { DefaultButton } from "../default-button";
+import { BotaoExcluir, BotaoPilula, RotuloCampo } from "../glass-ui";
 import { useCategoies } from "@/hooks/useCategories";
 import { CategoriesType } from "@/types/financial-types";
 
@@ -106,7 +108,7 @@ export function ModalCategoria({
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="xl">
+    <Modal isOpen={isOpen} onClose={onClose} size="xl" scrollBehavior="inside">
       <ModalOverlay />
       <ModalContent mx={{ base: 4 }}>
         <ModalHeader>
@@ -116,44 +118,51 @@ export function ModalCategoria({
         </ModalHeader>
         <ModalCloseButton />
         <ModalBody>
-          <DefaultInput
-            placeholder="Informe o nome da categoria"
-            position="cima"
-            title="Categoria"
-            value={values.name}
-            onChange={handleChange("name")}
-          />
-
-          <Stack mt={5}>
-            <Text fontWeight={"bold"}>Selecione a cor</Text>
-            <SketchPicker
-              color={values.color}
-              onChange={(c: any) => setFieldValue("color", c.hex)}
+          <Stack spacing={5}>
+            <DefaultInput
+              placeholder="Ex.: Mercado"
+              position="cima"
+              title="Nome"
+              value={values.name}
+              onChange={handleChange("name")}
             />
+
+            <Stack spacing={2}>
+              <RotuloCampo>Cor</RotuloCampo>
+              <SeletorCor
+                valor={values.color}
+                nome={values.name}
+                exemplo="Exemplo de movimento"
+                onChange={(cor) => setFieldValue("color", cor)}
+              />
+            </Stack>
           </Stack>
         </ModalBody>
-        <ModalFooter gap={5} mt={"30px"} display={"flex"}>
-          {isEditing && (
-            <DefaultButton
-              icon={FaTrash}
-              title="Excluir"
-              bg="linear(to-r, #41150f, #650d0d)"
-              w="150px"
-              isLoading={isLoading}
+        <ModalFooter gap={3} mt={4} justifyContent={"space-between"}>
+          {isEditing ? (
+            <BotaoExcluir
+              leftIcon={<Icon as={FaTrash} boxSize={"12px"} />}
+              isDisabled={isLoading}
               onClick={() => {
                 onClose();
                 onDelete(categoria);
               }}
-            />
+            >
+              Excluir
+            </BotaoExcluir>
+          ) : (
+            <Box />
           )}
 
-          <DefaultButton
-            icon={FaSave}
-            title="Salvar"
-            w="150px"
+          <BotaoPilula
+            h={"40px"}
+            px={5}
+            leftIcon={<Icon as={FaSave} boxSize={"13px"} />}
             isLoading={isLoading}
             onClick={handleSave}
-          />
+          >
+            Salvar
+          </BotaoPilula>
         </ModalFooter>
       </ModalContent>
     </Modal>

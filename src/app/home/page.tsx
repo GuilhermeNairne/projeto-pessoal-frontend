@@ -10,7 +10,6 @@ import { IoIosAddCircleOutline } from "react-icons/io";
 import { MdPowerSettingsNew } from "react-icons/md";
 import { Menu } from "@/componnents/menu";
 import { MenuMobile } from "@/componnents/menu-mobile";
-import { DefaultButton } from "@/componnents/default-button";
 import { TarefaModal } from "@/componnents/atividades/tarefa-modal";
 import { ModalRegistrarMovimento } from "@/componnents/financial/modal-registrar-movimento";
 import { useAuthContext } from "@/contexts/AuthContext";
@@ -21,7 +20,40 @@ import { useAdmin } from "@/hooks/useAdmin";
 import { formatarValorBR } from "@/utils/convert-to-real";
 import { ModuleKey, hasModuleAccess } from "@/config/module-access";
 import { modulesNav } from "@/config/modules-nav";
-import { Box, Flex, HStack, Icon, Spinner, Text } from "@chakra-ui/react";
+import {
+  Box,
+  Button,
+  ButtonProps,
+  Flex,
+  HStack,
+  Icon,
+  Spinner,
+  Text,
+  useColorModeValue,
+} from "@chakra-ui/react";
+import { useGlassStyles } from "@/componnents/glass";
+import { PainelVidro, RotuloSecao } from "@/componnents/glass-ui";
+import { ScrollBarcss } from "@/utils/scroll-bar-css";
+
+// Ação principal da página: pílula âmbar sólida
+function BotaoAmbar(props: ButtonProps) {
+  return (
+    <Button
+      h={"44px"}
+      px={5}
+      gap={2}
+      borderRadius={"full"}
+      bg={"ambar"}
+      color={"#10182B"}
+      fontSize={"sm"}
+      fontWeight={"bold"}
+      boxShadow={"0 6px 16px -8px rgba(245, 166, 35, 0.6)"}
+      _hover={{ bg: "#E39A1C" }}
+      _active={{ bg: "#D88A12" }}
+      {...props}
+    />
+  );
+}
 
 const MotionBox = motion(Box);
 
@@ -94,34 +126,58 @@ export default function Home() {
     enabled: !!user?.id && hasModuleAccess(user, "admin"),
   });
 
+
+  const vidro = useGlassStyles();
+  const brilhoFrio = useColorModeValue(
+    "none",
+    "radial-gradient(closest-side, rgba(96, 140, 255, 0.18), transparent)",
+  );
+  const brilhoAmbar = useColorModeValue(
+    "none",
+    "radial-gradient(closest-side, rgba(245, 166, 35, 0.12), transparent)",
+  );
+
   const saldoTotal =
     panels?.data?.reduce(
       (total, item) => total + Number(item.initial_value),
       0,
     ) ?? 0;
 
+  const plural = (n: number, um: string, varios: string) =>
+    n === 1 ? um : varios;
+
   function getModuleStat(moduleKey: ModuleKey) {
     switch (moduleKey) {
       case "financeiro":
         return {
           loading: isLoadingPanels,
-          text: `R$ ${formatarValorBR(saldoTotal)}`,
+          prefixo: "R$",
+          valor: formatarValorBR(saldoTotal) ?? "0,00",
         };
-      case "tarefas":
+      case "tarefas": {
+        const total = tarefasCards?.data.totalPendente ?? 0;
         return {
           loading: isLoadingTarefas,
-          text: `${tarefasCards?.data.totalPendente ?? 0} pendente(s)`,
+          valor: String(total),
+          unidade: plural(total, "pendente", "pendentes"),
         };
-      case "notificacoes":
+      }
+      case "notificacoes": {
+        const total = notificacoes?.data.length ?? 0;
         return {
           loading: isLoadingNotificacoes,
-          text: `${notificacoes?.data.length ?? 0} cadastrada(s)`,
+          valor: String(total),
+          unidade: plural(total, "cadastrada", "cadastradas"),
         };
-      case "admin":
+      }
+      case "admin": {
+        const total = adminUsers?.data.length ?? 0;
         return {
           loading: isLoadingAdminUsers,
-          text: `${adminUsers?.data.length ?? 0} usuário(s)`,
+          valor: String(total),
+          unidade: plural(total, "usuário", "usuários"),
         };
+      }
       default:
         return null;
     }
@@ -152,205 +208,276 @@ export default function Home() {
         paineis={panels?.data ?? []}
       />
 
-      <Flex
+      <PainelVidro
+        position={"relative"}
+        display={"flex"}
         flexDir={"column"}
         w={"full"}
-        bg={"surface.card"}
-        boxShadow={"md"}
-        borderRadius={"20px"}
-        p={{ base: "24px", lg: "36px" }}
+        p={{ base: "24px", lg: "40px" }}
+        borderRadius={"24px"}
         overflow={"auto"}
+        css={ScrollBarcss}
       >
-        <Flex
-          justifyContent={"space-between"}
-          alignItems={{ base: "flex-start", md: "flex-end" }}
-          flexDir={{ base: "column", md: "row" }}
-          gap={2}
+        {/* Brilhos suaves (só no modo escuro), recortados para não criar rolagem */}
+        <Box
+          position={"absolute"}
+          inset={0}
+          overflow={"hidden"}
+          borderRadius={"inherit"}
+          pointerEvents={"none"}
+          aria-hidden
         >
-          <Box>
+          <Box
+            position={"absolute"}
+            top={"-120px"}
+            left={"-80px"}
+            w={"520px"}
+            h={"420px"}
+            bgImage={brilhoFrio}
+          />
+          <Box
+            position={"absolute"}
+            bottom={"-140px"}
+            right={"-100px"}
+            w={"480px"}
+            h={"380px"}
+            bgImage={brilhoAmbar}
+          />
+        </Box>
+
+        <Box position={"relative"} zIndex={1}>
+          <Flex
+            justifyContent={"space-between"}
+            alignItems={{ base: "flex-start", md: "flex-end" }}
+            flexDir={{ base: "column", md: "row" }}
+            gap={2}
+          >
+            <Box>
+              <Text
+                fontSize={"xs"}
+                fontWeight={"bold"}
+                letterSpacing={"0.2em"}
+                color={"accent.text"}
+                fontFamily={"var(--font-geist-sans)"}
+              >
+                {saudacao.toUpperCase()}
+              </Text>
+              <Text
+                fontSize={{ base: "3xl", lg: "4xl" }}
+                fontWeight={"bold"}
+                lineHeight={"1.15"}
+                letterSpacing={"-0.02em"}
+                color={"text.primary"}
+                fontFamily={"var(--font-geist-sans)"}
+              >
+                {primeiroNome}
+              </Text>
+            </Box>
+
             <Text
               fontSize={"xs"}
-              fontWeight={"bold"}
-              letterSpacing={"0.2em"}
-              color={"accent.text"}
-              fontFamily={"var(--font-geist-sans)"}
+              letterSpacing={"0.15em"}
+              color={vidro.textoSuave}
+              fontFamily={"var(--font-geist-mono)"}
             >
-              {saudacao.toUpperCase()}
-            </Text>
-            <Text
-              fontSize={{ base: "2xl", lg: "3xl" }}
-              fontWeight={"bold"}
-              color={"text.primary"}
-              fontFamily={"var(--font-geist-sans)"}
-            >
-              {primeiroNome}
-            </Text>
-          </Box>
-
-          <Text
-            fontSize={"xs"}
-            letterSpacing={"0.15em"}
-            color={"text.muted"}
-            fontFamily={"var(--font-geist-mono)"}
-          >
-            {dataLabel}
-          </Text>
-        </Flex>
-
-        <Box h={"1px"} bg={"border.default"} mt={"24px"} mb={"28px"} />
-
-        {modulosDisponiveis.length === 0 ? (
-          <Flex
-            flexDir={"column"}
-            alignItems={"center"}
-            justifyContent={"center"}
-            gap={3}
-            border={"1px dashed"}
-            borderColor={"border.default"}
-            borderRadius={"12px"}
-            py={"60px"}
-            px={"20px"}
-          >
-            <Icon as={MdPowerSettingsNew} boxSize={8} color={"text.muted"} />
-            <Text
-              fontSize={"lg"}
-              fontWeight={"bold"}
-              color={"text.primary"}
-              textAlign={"center"}
-            >
-              Você não possui permissões para acessar aos módulos
-            </Text>
-            <Text fontSize={"sm"} color={"text.muted"} textAlign={"center"}>
-              Peça a um administrador para liberar seus módulos.
+              {dataLabel}
             </Text>
           </Flex>
-        ) : (
-          <>
-            <Text
-              fontSize={"xs"}
-              fontWeight={"bold"}
-              letterSpacing={"0.2em"}
-              color={"text.muted"}
-              mb={"8px"}
+
+          <Box h={"1px"} bg={vidro.hairline} mt={"24px"} mb={"28px"} />
+
+          {modulosDisponiveis.length === 0 ? (
+            <Flex
+              flexDir={"column"}
+              alignItems={"center"}
+              justifyContent={"center"}
+              gap={3}
+              border={"1px dashed"}
+              borderColor={vidro.borderHover}
+              bg={vidro.rowBg}
+              borderRadius={"16px"}
+              py={"60px"}
+              px={"20px"}
             >
-              SISTEMAS DISPONÍVEIS
-            </Text>
-
-            <Flex flexDir={"column"}>
-              {modulosDisponiveis.map((item, index) => {
-                const stat = getModuleStat(item.moduleKey);
-
-                return (
-                  <MotionBox
-                    key={item.moduleKey}
-                    as="button"
-                    onClick={() => router.push(`/${item.rota}`)}
-                    initial={
-                      prefersReducedMotion ? undefined : { opacity: 0, x: -12 }
-                    }
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.35, delay: index * 0.06 }}
-                    display={"flex"}
-                    alignItems={"center"}
-                    justifyContent={"space-between"}
-                    w={"100%"}
-                    gap={4}
-                    py={"18px"}
-                    px={{ base: "10px", lg: "16px" }}
-                    borderBottom={
-                      index === modulosDisponiveis.length - 1
-                        ? undefined
-                        : "1px solid"
-                    }
-                    borderColor={"border.default"}
-                    borderRadius={"8px"}
-                    sx={{
-                      transition:
-                        "background-color 0.2s ease, transform 0.2s ease",
-                    }}
-                    _hover={{
-                      bg: "surface.hover",
-                      transform: "translateX(4px)",
-                    }}
-                  >
-                    <HStack gap={4} minW={0}>
-                      <Flex w={8} flexShrink={0} justify={"center"}>
-                        <Icon
-                          as={item.icon}
-                          boxSize={item.iconSize ?? 6}
-                          color={"text.primary"}
-                        />
-                      </Flex>
-
-                      <Box textAlign={"left"} minW={0}>
-                        <Text
-                          fontSize={"lg"}
-                          fontWeight={"bold"}
-                          color={"text.primary"}
-                          noOfLines={1}
-                        >
-                          {item.nome}
-                        </Text>
-                        <Text
-                          fontSize={"md"}
-                          color={"text.muted"}
-                          noOfLines={1}
-                        >
-                          {item.descricao}
-                        </Text>
-                      </Box>
-                    </HStack>
-
-                    {stat ? (
-                      stat.loading ? (
-                        <Spinner size={"xs"} color={"accent.text"} />
-                      ) : (
-                        <Text
-                          fontSize={{ base: "md", lg: "lg" }}
-                          fontWeight={"bold"}
-                          color={"accent.text"}
-                          fontFamily={"var(--font-geist-mono)"}
-                          whiteSpace={"nowrap"}
-                        >
-                          {stat.text}
-                        </Text>
-                      )
-                    ) : (
-                      <HStack gap={1} color={"text.muted"}>
-                        <Text fontSize={"sm"} whiteSpace={"nowrap"}>
-                          Acessar
-                        </Text>
-                        <Icon as={FaChevronRight} boxSize={3} />
-                      </HStack>
-                    )}
-                  </MotionBox>
-                );
-              })}
+              <Flex
+                boxSize={"48px"}
+                align={"center"}
+                justify={"center"}
+                borderRadius={"14px"}
+                bg={vidro.chipBg}
+              >
+                <Icon as={MdPowerSettingsNew} boxSize={6} color={vidro.azul} />
+              </Flex>
+              <Text
+                fontSize={"lg"}
+                fontWeight={"bold"}
+                color={"text.primary"}
+                textAlign={"center"}
+              >
+                Você não possui permissões para acessar aos módulos
+              </Text>
+              <Text fontSize={"sm"} color={vidro.textoSuave} textAlign={"center"}>
+                Peça a um administrador para liberar seus módulos.
+              </Text>
             </Flex>
+          ) : (
+            <>
+              <RotuloSecao mb={"12px"}>Sistemas disponíveis</RotuloSecao>
 
-            <HStack mt={"32px"} spacing={4} flexWrap={"wrap"}>
-              {hasModuleAccess(user, "financeiro") && (
-                <DefaultButton
-                  icon={GrTransaction}
-                  title="Novo lançamento"
-                  bg={"linear(to-r, #F5A623, #d88a12)"}
-                  titleColor={"#10182B"}
-                  onClick={() => setIsMovimentoModalOpen(true)}
-                />
+              <Flex flexDir={"column"} gap={2.5}>
+                {modulosDisponiveis.map((item, index) => {
+                  const stat = getModuleStat(item.moduleKey);
+
+                  return (
+                    <MotionBox
+                      key={item.moduleKey}
+                      as="button"
+                      onClick={() => router.push(`/${item.rota}`)}
+                      initial={
+                        prefersReducedMotion ? undefined : { opacity: 0, x: -12 }
+                      }
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.35, delay: index * 0.06 }}
+                      display={"flex"}
+                      alignItems={"center"}
+                      justifyContent={"space-between"}
+                      w={"100%"}
+                      gap={4}
+                      minH={"76px"}
+                      py={"14px"}
+                      px={{ base: "12px", lg: "18px" }}
+                      bg={vidro.rowBg}
+                      border={"1px solid"}
+                      borderColor={vidro.hairline}
+                      borderRadius={"14px"}
+                      sx={{
+                        transition:
+                          "background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease",
+                        "@media (prefers-reduced-motion: reduce)": {
+                          transition: "none",
+                          "&:hover": { transform: "none" },
+                        },
+                      }}
+                      _hover={{
+                        bg: vidro.rowBgHover,
+                        borderColor: vidro.borderHover,
+                        transform: "translateX(4px)",
+                      }}
+                      _focusVisible={{
+                        outline: "2px solid",
+                        outlineColor: vidro.azul,
+                        outlineOffset: "2px",
+                      }}
+                    >
+                      <HStack gap={4} minW={0}>
+                        <Flex
+                          boxSize={"40px"}
+                          flexShrink={0}
+                          align={"center"}
+                          justify={"center"}
+                          borderRadius={"12px"}
+                          bg={vidro.chipBg}
+                        >
+                          <Icon
+                            as={item.icon}
+                            boxSize={item.iconSize ? "24px" : "20px"}
+                            color={vidro.azul}
+                          />
+                        </Flex>
+
+                        <Box textAlign={"left"} minW={0}>
+                          <Text
+                            fontSize={"lg"}
+                            fontWeight={"semibold"}
+                            color={"text.primary"}
+                            noOfLines={1}
+                          >
+                            {item.nome}
+                          </Text>
+                          <Text
+                            fontSize={"sm"}
+                            color={vidro.textoSuave}
+                            noOfLines={1}
+                          >
+                            {item.descricao}
+                          </Text>
+                        </Box>
+                      </HStack>
+
+                      <HStack gap={3} flexShrink={0}>
+                        {stat &&
+                          (stat.loading ? (
+                            <Spinner size={"xs"} color={"accent.text"} />
+                          ) : (
+                            <HStack
+                              gap={1.5}
+                              align={"baseline"}
+                              fontFamily={"var(--font-geist-mono)"}
+                              whiteSpace={"nowrap"}
+                            >
+                              {stat.prefixo && (
+                                <Text fontSize={"sm"} color={vidro.textoSuave}>
+                                  {stat.prefixo}
+                                </Text>
+                              )}
+                              <Text
+                                fontSize={{ base: "md", lg: "lg" }}
+                                fontWeight={"bold"}
+                                color={"accent.text"}
+                                sx={{ fontVariantNumeric: "tabular-nums" }}
+                              >
+                                {stat.valor}
+                              </Text>
+                              {stat.unidade && (
+                                <Text fontSize={"sm"} color={vidro.textoSuave}>
+                                  {stat.unidade}
+                                </Text>
+                              )}
+                            </HStack>
+                          ))}
+                        <Icon
+                          as={FaChevronRight}
+                          boxSize={3}
+                          color={vidro.textoSuave}
+                        />
+                      </HStack>
+                    </MotionBox>
+                  );
+                })}
+              </Flex>
+
+              {(hasModuleAccess(user, "financeiro") ||
+                hasModuleAccess(user, "tarefas")) && (
+                <>
+                  <RotuloSecao mt={"32px"} mb={"12px"}>
+                    Ações rápidas
+                  </RotuloSecao>
+                  <HStack spacing={3} flexWrap={"wrap"}>
+                    {hasModuleAccess(user, "financeiro") && (
+                      <BotaoAmbar
+                        leftIcon={<Icon as={GrTransaction} boxSize={"16px"} />}
+                        onClick={() => setIsMovimentoModalOpen(true)}
+                      >
+                        Novo lançamento
+                      </BotaoAmbar>
+                    )}
+                    {hasModuleAccess(user, "tarefas") && (
+                      <BotaoAmbar
+                        leftIcon={
+                          <Icon as={IoIosAddCircleOutline} boxSize={"18px"} />
+                        }
+                        onClick={() => setIsTarefaModalOpen(true)}
+                      >
+                        Nova tarefa
+                      </BotaoAmbar>
+                    )}
+                  </HStack>
+                </>
               )}
-              {hasModuleAccess(user, "tarefas") && (
-                <DefaultButton
-                  icon={IoIosAddCircleOutline}
-                  title="Nova tarefa"
-                  bg={"linear(to-r, #F5A623, #d88a12)"}
-                  titleColor={"#10182B"}
-                  onClick={() => setIsTarefaModalOpen(true)}
-                />
-              )}
-            </HStack>
-          </>
-        )}
-      </Flex>
+            </>
+          )}
+        </Box>
+      </PainelVidro>
     </Flex>
   );
 }

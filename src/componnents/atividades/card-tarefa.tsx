@@ -5,13 +5,14 @@ import {
   Flex,
   HStack,
   Icon,
+  IconButton,
   Text,
   useToast,
 } from "@chakra-ui/react";
 import { CiClock2 } from "react-icons/ci";
 import { FaPencil } from "react-icons/fa6";
 import { ListTarefasReturnType, useTarefas } from "@/hooks/useTarefas";
-import { da } from "date-fns/locale";
+import { useGlassStyles } from "../glass";
 
 type Props = {
   onClick: () => void;
@@ -21,7 +22,9 @@ type Props = {
 
 export function CardTarefa({ dadosTarefa, onClick, refetch }: Props) {
   const toast = useToast();
+  const vidro = useGlassStyles();
   const { editTarefa } = useTarefas();
+  const concluida = dadosTarefa.status === "Concluida";
   const horas = Math.floor(Number(dadosTarefa.tempo) / 60);
   const minutos = Number(dadosTarefa.tempo) % 60;
   const tempoFormatado = `${String(horas).padStart(2, "0")}h${String(minutos).padStart(2, "0")}m`;
@@ -29,7 +32,7 @@ export function CardTarefa({ dadosTarefa, onClick, refetch }: Props) {
   async function handleEditaTarefa() {
     try {
       await editTarefa(dadosTarefa.id, {
-        status: dadosTarefa.status === "Concluida" ? "Pendente" : "Concluida",
+        status: concluida ? "Pendente" : "Concluida",
       });
 
       refetch();
@@ -45,85 +48,98 @@ export function CardTarefa({ dadosTarefa, onClick, refetch }: Props) {
 
   return (
     <Flex
-      p={3}
-      mt={5}
-      w={`90%`}
-      borderWidth={1}
-      borderRadius={3}
+      position={"relative"}
       flexDir={`column`}
-      borderLeftWidth={2}
-      alignSelf={"center"}
-      bg={
-        dadosTarefa.status === "Concluido"
-          ? "surface.taskDone"
-          : "surface.taskActive"
-      }
-      borderLeftColor={
-        dadosTarefa.status === "Concluida" ? "border.default" : "text.primary"
-      }
+      gap={2}
+      w={"full"}
+      p={3}
+      pl={4}
+      borderRadius={"12px"}
+      overflow={"hidden"}
+      bg={vidro.rowBg}
+      border={"1px solid"}
+      borderColor={vidro.hairline}
+      opacity={concluida ? 0.75 : 1}
+      transition={"background 0.15s ease, opacity 0.15s ease"}
+      _hover={{ bg: vidro.rowBgHover }}
+      _before={{
+        content: '""',
+        position: "absolute",
+        left: 0,
+        top: 0,
+        bottom: 0,
+        w: "3px",
+        bg: concluida ? vidro.entrada : vidro.azul,
+      }}
     >
-      <Box display={`flex`} flexDir={`row`} justifyContent={`space-between`}>
-        <HStack>
+      <HStack justifyContent={`space-between`} alignItems={"flex-start"} gap={3}>
+        <HStack alignItems={"flex-start"} gap={2} minW={0}>
           <Icon
             as={LuClipboardCheck}
-            color={
-              dadosTarefa.status === "Concluida" ? "text.muted" : "text.primary"
-            }
-            boxSize={5}
-            sx={{ strokeWidth: 2 }}
+            mt={"2px"}
+            flexShrink={0}
+            boxSize={4}
+            color={concluida ? vidro.entrada : vidro.azul}
           />
           <Text
-            fontWeight={`bold`}
-            maxW={`80%`}
-            color={
-              dadosTarefa.status === "Concluida" ? "text.muted" : "text.primary"
-            }
+            fontWeight={`semibold`}
+            fontSize={"sm"}
+            lineHeight={"short"}
+            color={concluida ? vidro.textoSuave : "text.primary"}
+            textDecoration={concluida ? "line-through" : undefined}
           >
             {dadosTarefa.nome}
           </Text>
         </HStack>
 
         <Checkbox
-          colorScheme="gray"
+          colorScheme="blue"
           size="lg"
+          flexShrink={0}
+          aria-label={
+            concluida ? "Marcar tarefa como pendente" : "Marcar tarefa como concluída"
+          }
           onChange={() => handleEditaTarefa()}
-          isChecked={dadosTarefa.status === "Concluida"}
-          borderColor={"border.default"}
+          isChecked={concluida}
+          borderColor={vidro.borderHover}
           sx={{
             "& .chakra-checkbox__control": {
-              borderRadius: "5px",
+              borderRadius: "full",
             },
           }}
         />
-      </Box>
+      </HStack>
 
-      <Text
-        fontWeight={"bold"}
-        mt={3}
-        color={dadosTarefa.status === "Concluida" ? "text.muted" : "blue.500"}
-      >
-        {dadosTarefa.descricao}
-      </Text>
+      {dadosTarefa.descricao && (
+        <Text fontSize={"sm"} color={vidro.textoSuave} noOfLines={3}>
+          {dadosTarefa.descricao}
+        </Text>
+      )}
 
-      <HStack mt={5} justifyContent={`space-between`} alignItems={`center`}>
-        <Flex alignItems={`center`} gap={1}>
-          <Icon
-            as={CiClock2}
-            sx={{ strokeWidth: 1 }}
-            color={
-              dadosTarefa.status === "Concluida" ? "text.muted" : "text.primary"
-            }
-          />
+      <HStack justifyContent={`space-between`} alignItems={`center`}>
+        <Flex alignItems={`center`} gap={1.5} color={vidro.textoSuave}>
+          <Icon as={CiClock2} sx={{ strokeWidth: 1 }} />
           <Text
-            color={
-              dadosTarefa.status === "Concluida" ? "text.muted" : "text.primary"
-            }
+            fontSize={"xs"}
+            fontFamily={"var(--font-geist-mono)"}
+            sx={{ fontVariantNumeric: "tabular-nums" }}
           >
-            {tempoFormatado} horas
+            {tempoFormatado}
           </Text>
         </Flex>
 
-        <Icon as={FaPencil} onClick={() => onClick()} />
+        <Box>
+          <IconButton
+            aria-label="Editar tarefa"
+            icon={<Icon as={FaPencil} boxSize={"12px"} />}
+            size={"sm"}
+            variant={"ghost"}
+            borderRadius={"full"}
+            color={vidro.textoSuave}
+            _hover={{ bg: vidro.chipBg, color: vidro.azul }}
+            onClick={() => onClick()}
+          />
+        </Box>
       </HStack>
     </Flex>
   );

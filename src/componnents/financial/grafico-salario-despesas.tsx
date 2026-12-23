@@ -16,16 +16,13 @@ import {
   VictoryContainer,
   VictoryTheme,
 } from "victory";
+import { useGlassStyles } from "../glass";
+import { RotuloSecao } from "../glass-ui";
 
 type Props = {
   painelSelecionado: number;
   mesAtual: number;
   anoAtual: number;
-};
-
-const CORES = {
-  salario: "#339c00",
-  despesas: "#d50c20",
 };
 
 export function GraficoSalarioDespesas({
@@ -34,6 +31,7 @@ export function GraficoSalarioDespesas({
   anoAtual,
 }: Props) {
   const { totalSalary, expensesGraphics } = usePanels();
+  const vidro = useGlassStyles();
   const chartWidth = useBreakpointValue({ base: 320, md: 550 }) ?? 550;
   const chartHeight = 110;
 
@@ -53,63 +51,64 @@ export function GraficoSalarioDespesas({
 
   const data = [
     {
-      x: "Salário    ",
+      x: "Salário    ",
       y: salaryData?.total_salary ?? 0,
-      color: CORES.salario,
+      color: vidro.entrada,
     },
     {
       x: "Despesas",
       y: expensesData?.total_expenses ?? 0,
-      color: CORES.despesas,
+      color: vidro.saida,
     },
   ];
 
   const semMovimentos = data.every((item) => item.y === 0);
 
   return (
-    <Box mt={"100px"}>
-      <Text fontSize={"lg"} fontWeight={"bold"}>
-        Salário x Despesas do mês
-      </Text>
+    <Box>
+      <RotuloSecao>Salário x Despesas do mês</RotuloSecao>
 
       {isLoading ? (
         <Center mt={10}>
           <Spinner size={"lg"} />
         </Center>
       ) : semMovimentos ? (
-        <Text mt={10} fontWeight={"bold"}>
+        <Text mt={6} color={vidro.textoSuave}>
           Nenhum movimento registrado nesse mês
         </Text>
       ) : (
-        <Stack p={1} mt={10} align={"flex-start"}>
+        <Stack p={1} mt={6} align={"flex-start"}>
           <VictoryChart
             theme={VictoryTheme.clean}
             domainPadding={{ y: 20 }}
             width={chartWidth}
             height={chartHeight}
-            padding={{ top: 15, bottom: 25, left: 90, right: 70 }}
+            padding={{ top: 15, bottom: 25, left: 90, right: 90 }}
             containerComponent={<VictoryContainer responsive={false} />}
           >
             <VictoryAxis
               style={{
                 axis: { stroke: "transparent" },
+                grid: { stroke: "transparent" },
                 tickLabels: {
-                  fontWeight: "bold",
+                  fontWeight: 600,
                   fontSize: 14,
-                  fill: "var(--chakra-colors-text-primary)",
+                  fill: vidro.textoSuave,
                 },
               }}
             />
             <VictoryBar
               horizontal
-              barWidth={24}
-              cornerRadius={{ topRight: 4, bottomRight: 4 }}
+              barWidth={22}
+              cornerRadius={{ topRight: 6, bottomRight: 6 }}
               data={data}
               labels={({ datum }) => `R$ ${formatarValorBR(datum.y)}`}
               style={{
                 data: { fill: ({ datum }) => datum.color },
                 labels: {
-                  fontWeight: "bold",
+                  fontWeight: 600,
+                  fontSize: 14,
+                  fontFamily: "var(--font-geist-mono)",
                   fill: "var(--chakra-colors-text-primary)",
                 },
               }}

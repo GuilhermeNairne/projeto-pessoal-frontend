@@ -1,91 +1,111 @@
-
-/* Orange accent: colors the nav arrows and today's date */
+/* Mini calendário da semana (react-day-picker v9) no estilo vidro.
+   O painel de vidro em volta vem do PainelVidro; aqui só cores e medidas. */
 .rdp-root {
-  --rdp-accent-color: #f97316;
+  --rdp-accent-color: #2f5bd3;
+  --rdp-accent-background-color: rgba(47, 91, 211, 0.1);
+  --rdp-day-height: 40px;
+  --rdp-day-width: 40px;
+  --rdp-day_button-height: 34px;
+  --rdp-day_button-width: 34px;
+  --rdp-nav-height: 2.25rem;
+  --rdp-outside-opacity: 0.4;
+  --rdp-weekday-opacity: 1;
+
+  --mini-texto: #0f172a;
+  --mini-texto-suave: #52607a;
+  --mini-hover: rgba(47, 91, 211, 0.12);
+  --mini-hoje-texto: #ffffff;
+
+  color: var(--mini-texto);
 }
 
-.rdp-month {
-  background: white;
-  border-radius: 12px;
-  padding: 16px;
-  width: 330px;
-  height: 400px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+body.chakra-ui-dark .rdp-root {
+  --rdp-accent-color: #8fb2ff;
+  --rdp-accent-background-color: rgba(96, 140, 255, 0.16);
+
+  --mini-texto: #e2e8f0;
+  --mini-texto-suave: #7c89a8;
+  --mini-hover: rgba(255, 255, 255, 0.08);
+  --mini-hoje-texto: #0b1220;
 }
 
-body.chakra-ui-dark .rdp-month {
-  background: #182238;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-}
-
-/* Header (Month + arrows) */
-.rdp-caption {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-.rdp-caption_label {
+/* Mês e setas */
+.rdp-month_caption {
+  font-size: 16px;
   font-weight: 600;
-  font-size: 18px;
-  margin-bottom: 10px;
+  margin-bottom: 4px;
 }
 
-/* Weekdays */
-.rdp-head_cell {
-  font-size: 12px;
-  color: #6b7280;
-  font-weight: 500;
-}
-
-body.chakra-ui-dark .rdp-head_cell {
-  color: #7c89a8;
-}
-
-.rdp-day_today {
-  background-color: #22c55e;
-  color: white;
+.rdp-button_previous,
+.rdp-button_next {
+  width: 30px;
+  height: 30px;
   border-radius: 999px;
+  transition: background 0.15s ease;
 }
 
-/* Days */
-.rdp-day {
-  border-radius: 999px;
-  font-size: 14px;
-  transition: all 0.2s;
+.rdp-button_previous:hover,
+.rdp-button_next:hover {
+  background: var(--mini-hover);
 }
 
-
-.rdp-day:hover {
-  background-color: #283c64;
-  color: white;
+.rdp-chevron {
+  width: 14px;
+  height: 14px;
 }
 
-body.chakra-ui-dark .rdp-day:hover {
-  background-color: #2a3550;
-  color: white;
+/* Dias da semana: maiúsculos e espaçados, como os rótulos de seção */
+.rdp-weekday {
+  color: var(--mini-texto-suave);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-/* Remove default outline */
-.rdp-day:focus {
-  outline: none;
+/* Dias */
+.rdp-day_button {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  transition: background 0.15s ease;
 }
 
-/* Navigation buttons */
-.rdp-button {
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  padding: 4px;
-  color: #c54022;
+.rdp-day_button:hover {
+  background: var(--mini-hover);
 }
 
-.rdp-button:hover {
-  background: #f3f4f6;
-  border-radius: 6px;
+.rdp-day_button:focus-visible {
+  outline: 2px solid var(--rdp-accent-color);
+  outline-offset: 1px;
 }
 
-body.chakra-ui-dark .rdp-button:hover {
-  background: rgba(255, 255, 255, 0.08);
+/* Semana exibida na página: faixa azul de domingo a sábado */
+.rdp-semana {
+  background: var(--rdp-accent-background-color);
+}
+
+.rdp-semana:first-child {
+  border-top-left-radius: 999px;
+  border-bottom-left-radius: 999px;
+}
+
+.rdp-semana:last-child {
+  border-top-right-radius: 999px;
+  border-bottom-right-radius: 999px;
+}
+
+/* Hoje: círculo azul preenchido */
+.rdp-today:not(.rdp-outside) .rdp-day_button {
+  background: var(--rdp-accent-color);
+  color: var(--mini-hoje-texto);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rdp-day_button,
+  .rdp-button_previous,
+  .rdp-button_next {
+    transition: none;
+  }
 }

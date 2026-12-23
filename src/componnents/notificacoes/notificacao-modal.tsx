@@ -1,5 +1,9 @@
 import {
-  Checkbox,
+  Box,
+  Flex,
+  Grid,
+  Icon,
+  Input,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -7,22 +11,39 @@ import {
   ModalFooter,
   ModalHeader,
   ModalOverlay,
-  Radio,
-  RadioGroup,
-  Select,
+  SimpleGrid,
   Stack,
   Text,
   Textarea,
+  useDisclosure,
   useToast,
 } from "@chakra-ui/react";
-import { DefaultInput } from "../default-input";
-import { DefaultButton } from "../default-button";
-import { FaSave, FaTrash } from "react-icons/fa";
+import { FaSave, FaTrash, FaWhatsapp } from "react-icons/fa";
+import { MdEmail, MdNotificationsActive } from "react-icons/md";
+import { IconType } from "react-icons";
 import { useState } from "react";
 import { useFormik } from "formik";
 import { useQueryClient } from "react-query";
 import { useAuthContext } from "@/contexts/AuthContext";
 import { NotificacaoType, useNotifications } from "@/hooks/useNotifications";
+import { useGlassStyles } from "../glass";
+import {
+  BotaoExcluir,
+  BotaoPilula,
+  DialogoExcluir,
+  RotuloCampo,
+  SeletorPilulas,
+  useEstiloCampo,
+} from "../glass-ui";
+
+type Canal = "EMAIL" | "WHATSAPP" | "BOTH";
+
+// WhatsApp e Ambos ainda não estão disponíveis
+const CANAIS: { valor: Canal; label: string; icon: IconType; disponivel: boolean }[] = [
+  { valor: "EMAIL", label: "E-mail", icon: MdEmail, disponivel: true },
+  { valor: "WHATSAPP", label: "WhatsApp", icon: FaWhatsapp, disponivel: false },
+  { valor: "BOTH", label: "Ambos", icon: MdNotificationsActive, disponivel: false },
+];
 
 type Props = {
   isOpen: boolean;
@@ -38,6 +59,9 @@ export function NotificacaoModal({
   reload,
 }: Props) {
   const toast = useToast();
+  const vidro = useGlassStyles();
+  const estiloCampo = useEstiloCampo();
+  const confirmacao = useDisclosure();
   const { user } = useAuthContext();
   const [isLoading, setIsLoading] = useState(false);
   const queryClient = useQueryClient();
@@ -166,6 +190,7 @@ export function NotificacaoModal({
         title: "Notificação deletada com sucesso!",
       });
 
+      confirmacao.onClose();
       onClose();
       reload();
       reloadTarefas();
@@ -177,125 +202,314 @@ export function NotificacaoModal({
         status: "error",
         title: "Erro ao deletar notificação!",
       });
+      confirmacao.onClose();
     } finally {
       setIsLoading(false);
     }
   }
 
+  const podeSalvar =
+    !!values.title.trim() && (values.isCurrent || !!values.date);
+
+  const estiloFoco = {
+    outline: "2px solid",
+    outlineColor: vidro.azul,
+    outlineOffset: "2px",
+  };
+
+  function rotulo(texto: string, htmlFor?: string) {
+    return (
+      <RotuloCampo htmlFor={htmlFor} mb={2}>
+        {texto}
+      </RotuloCampo>
+    );
+  }
+
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="xl">
-      <ModalOverlay />
-      <ModalContent mx={{ base: 4 }}>
-        <ModalHeader display={"flex"}>
-          <Text fontSize={"2xl"} fontWeight={"bold"}>
-            {!notificacao?.id ? "Adicionar notificação" : "Editar notificação"}
-          </Text>
-        </ModalHeader>
-        <ModalCloseButton />
-        <ModalBody>
-          <DefaultInput
-            placeholder="Informe o título"
-            position="cima"
-            title="Título"
-            value={values.title}
-            onChange={handleChange("title")}
-          />
+    <>
+      <Modal isOpen={isOpen} onClose={onClose} size="xl" scrollBehavior="inside">
+        <ModalOverlay />
+        <ModalContent mx={{ base: 4 }}>
+          <ModalHeader>
+            <Text fontSize={"2xl"} fontWeight={"bold"}>
+              {!notificacao?.id ? "Adicionar notificação" : "Editar notificação"}
+            </Text>
+          </ModalHeader>
+          <ModalCloseButton />
 
-          <Stack mt={5}>
-            <Text fontWeight={"bold"}>Descrição</Text>
-            <Textarea
-              borderColor={"border.default"}
-              borderRadius={"10px"}
-              placeholder="Informe a descrição"
-              w={"100%"}
-              bg={"surface.card"}
-              value={values.description}
-              onChange={handleChange("description")}
-            />
-          </Stack>
+          <ModalBody>
+            <Stack spacing={6}>
+              <Box>
+                {rotulo("Título", "notificacao-titulo")}
+                <Input
+                  id="notificacao-titulo"
+                  h={"42px"}
+                  placeholder="Ex.: Pagar o aluguel"
+                  value={values.title}
+                  onChange={handleChange("title")}
+                  {...estiloCampo}
+                />
+              </Box>
 
-          {!isTarefa && (
-            <Stack mt={5}>
-              <Checkbox
-                isChecked={values.isCurrent}
-                onChange={(e) => setFieldValue("isCurrent", e.target.checked)}
-                colorScheme="blue"
-              >
-                <Text fontWeight={"bold"}>Notificação recorrente</Text>
-              </Checkbox>
+              <Box>
+                {rotulo("Descrição", "notificacao-descricao")}
+                <Textarea
+                  id="notificacao-descricao"
+                  minH={"90px"}
+                  placeholder="O que deve aparecer no aviso"
+                  value={values.description}
+                  onChange={handleChange("description")}
+                  {...estiloCampo}
+                />
+              </Box>
+
+              {/* Quando enviar */}
+              <Box>
+                {rotulo("Quando enviar")}
+
+                {isTarefa ? (
+                  <Box
+                    p={3}
+                    borderRadius={"12px"}
+                    bg={vidro.rowBg}
+                    border={"1px solid"}
+                    borderColor={vidro.hairline}
+                  >
+                    <Text
+                      as="span"
+                      display={"inline-block"}
+                      px={2}
+                      py={"1px"}
+                      borderRadius={"full"}
+                      bg={"rgba(245, 166, 35, 0.14)"}
+                      color={"accent.text"}
+                      fontSize={"10px"}
+                      fontWeight={"bold"}
+                      letterSpacing={"0.08em"}
+                      textTransform={"uppercase"}
+                    >
+                      Vinculada a uma tarefa
+                    </Text>
+                    <Text mt={2} fontSize={"sm"} color={vidro.textoSuave}>
+                      A recorrência é controlada pela tarefa. Aqui você pode
+                      ajustar o texto, a data e o canal.
+                    </Text>
+                  </Box>
+                ) : (
+                  <SeletorPilulas
+                    ariaLabel={"Frequência"}
+                    opcoes={[
+                      { valor: "unica", label: "Uma vez" },
+                      { valor: "mensal", label: "Todo mês" },
+                    ]}
+                    valor={values.isCurrent ? "mensal" : "unica"}
+                    onChange={(opcao) =>
+                      setFieldValue("isCurrent", opcao === "mensal")
+                    }
+                  />
+                )}
+
+                {values.isCurrent ? (
+                  <Box mt={4}>
+                    <Text fontSize={"sm"} color={vidro.textoSuave} mb={2}>
+                      Dia do mês para envio
+                    </Text>
+                    <SimpleGrid
+                      columns={7}
+                      spacing={1.5}
+                      maxW={"320px"}
+                      role={"group"}
+                      aria-label={"Dia do mês"}
+                    >
+                      {Array.from({ length: 31 }, (_, i) => String(i + 1)).map(
+                        (dia) => {
+                          const selecionado = values.recurrentDay === dia;
+
+                          return (
+                            <Box
+                              key={dia}
+                              as="button"
+                              type="button"
+                              aria-label={`Dia ${dia}`}
+                              aria-pressed={selecionado}
+                              onClick={() => setFieldValue("recurrentDay", dia)}
+                              h={"36px"}
+                              borderRadius={"full"}
+                              bg={selecionado ? vidro.azul : "transparent"}
+                              color={selecionado ? "white" : "text.primary"}
+                              _dark={{
+                                color: selecionado ? "#0B1220" : "text.primary",
+                              }}
+                              fontSize={"sm"}
+                              fontWeight={selecionado ? "bold" : "medium"}
+                              fontFamily={"var(--font-geist-mono)"}
+                              sx={{ fontVariantNumeric: "tabular-nums" }}
+                              transition={"background-color 0.15s ease"}
+                              _hover={
+                                selecionado ? undefined : { bg: vidro.chipBg }
+                              }
+                              _focusVisible={estiloFoco}
+                            >
+                              {dia}
+                            </Box>
+                          );
+                        },
+                      )}
+                    </SimpleGrid>
+                  </Box>
+                ) : (
+                  <Box mt={4} maxW={"240px"}>
+                    <Text
+                      as="label"
+                      htmlFor="notificacao-data"
+                      display={"block"}
+                      fontSize={"sm"}
+                      color={vidro.textoSuave}
+                      mb={2}
+                    >
+                      Data do envio
+                    </Text>
+                    <Input
+                      id="notificacao-data"
+                      type="date"
+                      h={"42px"}
+                      value={values.date}
+                      onChange={handleChange("date")}
+                      fontFamily={"var(--font-geist-mono)"}
+                      {...estiloCampo}
+                    />
+                  </Box>
+                )}
+              </Box>
+
+              {/* Canal de envio */}
+              <Box>
+                {rotulo("Canal de envio")}
+                <Grid
+                  templateColumns={{ base: "1fr", sm: "repeat(3, 1fr)" }}
+                  gap={2}
+                  role={"group"}
+                  aria-label={"Canal de envio"}
+                >
+                  {CANAIS.map((canal) => {
+                    const selecionado = values.method === canal.valor;
+
+                    return (
+                      <Flex
+                        key={canal.valor}
+                        as="button"
+                        type="button"
+                        aria-pressed={selecionado}
+                        disabled={!canal.disponivel}
+                        onClick={() => setFieldValue("method", canal.valor)}
+                        align={"center"}
+                        gap={2.5}
+                        p={3}
+                        borderRadius={"12px"}
+                        border={"1px solid"}
+                        borderColor={selecionado ? vidro.azul : vidro.hairline}
+                        boxShadow={
+                          selecionado ? `inset 0 0 0 1px ${vidro.azul}` : undefined
+                        }
+                        bg={selecionado ? vidro.chipBg : vidro.rowBg}
+                        opacity={canal.disponivel ? 1 : 0.55}
+                        cursor={canal.disponivel ? "pointer" : "not-allowed"}
+                        textAlign={"left"}
+                        transition={"background-color 0.15s ease, border-color 0.15s ease"}
+                        _hover={
+                          canal.disponivel && !selecionado
+                            ? { borderColor: vidro.borderHover, bg: vidro.rowBgHover }
+                            : undefined
+                        }
+                        _focusVisible={estiloFoco}
+                      >
+                        <Flex
+                          boxSize={"30px"}
+                          flexShrink={0}
+                          align={"center"}
+                          justify={"center"}
+                          borderRadius={"10px"}
+                          bg={
+                            canal.valor === "WHATSAPP"
+                              ? vidro.entradaBg
+                              : vidro.chipBg
+                          }
+                        >
+                          <Icon
+                            as={canal.icon}
+                            boxSize={"15px"}
+                            color={
+                              canal.valor === "WHATSAPP"
+                                ? vidro.entrada
+                                : vidro.azul
+                            }
+                          />
+                        </Flex>
+                        <Box minW={0}>
+                          <Text
+                            fontSize={"sm"}
+                            fontWeight={"semibold"}
+                            color={"text.primary"}
+                          >
+                            {canal.label}
+                          </Text>
+                          {!canal.disponivel && (
+                            <Text
+                              fontSize={"10px"}
+                              fontWeight={"bold"}
+                              letterSpacing={"0.08em"}
+                              textTransform={"uppercase"}
+                              color={vidro.textoSuave}
+                            >
+                              Em breve
+                            </Text>
+                          )}
+                        </Box>
+                      </Flex>
+                    );
+                  })}
+                </Grid>
+              </Box>
             </Stack>
-          )}
+          </ModalBody>
 
-          {values.isCurrent ? (
-            <Stack mt={5}>
-              <Text fontWeight={"bold"}>Dia do mês para envio</Text>
-              <Select
-                borderColor={"border.default"}
-                borderRadius={"10px"}
-                bg={"surface.card"}
-                value={values.recurrentDay}
-                onChange={handleChange("recurrentDay")}
+          <ModalFooter gap={3} mt={4} justifyContent={"space-between"}>
+            {notificacao?.id ? (
+              <BotaoExcluir
+                leftIcon={<Icon as={FaTrash} boxSize={"12px"} />}
+                isDisabled={isLoading}
+                onClick={confirmacao.onOpen}
               >
-                {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
-                  <option key={day} value={String(day)}>
-                    Dia {day}
-                  </option>
-                ))}
-              </Select>
-            </Stack>
-          ) : (
-            <DefaultInput
-              placeholder="Informe a data"
-              position="cima"
-              title="Data"
-              mt="20px"
-              type="date"
-              value={values.date}
-              onChange={handleChange("date")}
-            />
-          )}
+                Excluir
+              </BotaoExcluir>
+            ) : (
+              <Box />
+            )}
 
-          <Stack mt={5}>
-            <Text fontWeight={"bold"}>Canal de envio</Text>
-            <RadioGroup
-              value={values.method}
-              onChange={(value) => setFieldValue("method", value)}
-            >
-              <Stack spacing={3}>
-                <Radio value="EMAIL" colorScheme="blue">
-                  E-mail
-                </Radio>
-                <Radio value="WHATSAPP" colorScheme="green" isDisabled>
-                  WhatsApp
-                </Radio>
-                <Radio value="BOTH" colorScheme="purple" isDisabled>
-                  Ambos
-                </Radio>
-              </Stack>
-            </RadioGroup>
-          </Stack>
-        </ModalBody>
-        <ModalFooter gap={5} mt={"30px"} display={"flex"}>
-          {notificacao && (
-            <DefaultButton
-              icon={FaTrash}
-              title="Excluir"
-              bg="linear(to-r, #41150f, #650d0d)"
-              onClick={() => handleDelete()}
-              w="150px"
+            <BotaoPilula
+              h={"40px"}
+              px={5}
+              leftIcon={<Icon as={FaSave} boxSize={"13px"} />}
               isLoading={isLoading}
-            />
-          )}
+              isDisabled={!podeSalvar}
+              onClick={() => handleSubmit()}
+            >
+              Salvar
+            </BotaoPilula>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
 
-          <DefaultButton
-            icon={FaSave}
-            title="Salvar"
-            w="150px"
-            isLoading={isLoading}
-            onClick={() => handleSubmit()}
-          />
-        </ModalFooter>
-      </ModalContent>
-    </Modal>
+      <DialogoExcluir
+        titulo={"Excluir notificação"}
+        isOpen={confirmacao.isOpen}
+        onClose={confirmacao.onClose}
+        onConfirm={() => handleDelete()}
+        isLoading={isLoading}
+      >
+        Excluir a notificação <b>{notificacao?.title}</b>? Esta ação não pode
+        ser desfeita.
+      </DialogoExcluir>
+    </>
   );
 }

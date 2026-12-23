@@ -1,7 +1,7 @@
 import { FaSave } from "react-icons/fa";
 import { DefaultInput } from "../default-input";
-import { DefaultButton } from "../default-button";
 import {
+  Icon,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -9,9 +9,8 @@ import {
   ModalFooter,
   ModalHeader,
   ModalOverlay,
-  Radio,
-  RadioGroup,
   Select,
+  SimpleGrid,
   Stack,
   Text,
   useToast,
@@ -29,6 +28,13 @@ import {
   maskCurrencyInput,
   parseCurrencyInput,
 } from "@/utils/convert-to-real";
+import { useGlassStyles } from "../glass";
+import {
+  BotaoPilula,
+  RotuloCampo,
+  SeletorPilulas,
+  useEstiloCampo,
+} from "../glass-ui";
 
 type Props = {
   isOpen: boolean;
@@ -59,6 +65,8 @@ export function ModalRegistrarMovimento({
   movement,
 }: Props) {
   const toast = useToast();
+  const vidro = useGlassStyles();
+  const estiloCampo = useEstiloCampo();
   const { createMovement, updateMovement } = useMovements();
   const [isLoading, setIsLoading] = useState(false);
   const [painelSelecionadoId, setPainelSelecionadoId] = useState("");
@@ -172,106 +180,131 @@ export function ModalRegistrarMovimento({
     : (painel ?? "");
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} size="xl">
+    <Modal isOpen={isOpen} onClose={handleClose} size="xl" scrollBehavior="inside">
       <ModalOverlay />
       <ModalContent mx={{ base: 4 }}>
-        <ModalHeader>
+        <ModalHeader pr={12}>
           <Text fontSize={"2xl"} fontWeight={"bold"}>
-            {isEditing ? "Editar movimento" : "Registrar movimento"}{" "}
-            {painelNomeAtual}
+            {isEditing ? "Editar movimento" : "Registrar movimento"}
           </Text>
+          {painelNomeAtual && (
+            <Text fontSize={"sm"} fontWeight={"medium"} color={vidro.textoSuave}>
+              {painelNomeAtual}
+            </Text>
+          )}
         </ModalHeader>
         <ModalCloseButton />
+
         <ModalBody>
-          {selecionarPainel && (
-            <Stack mb={"20px"}>
-              <Text fontWeight={"bold"}>Painel</Text>
+          <Stack spacing={5}>
+            {selecionarPainel && (
+              <Stack spacing={2}>
+                <RotuloCampo htmlFor="movimento-painel">Painel</RotuloCampo>
+                <Select
+                  id="movimento-painel"
+                  h={"42px"}
+                  placeholder="Selecione o painel"
+                  value={painelSelecionadoId}
+                  onChange={(e) => setPainelSelecionadoId(e.target.value)}
+                  {...estiloCampo}
+                >
+                  {paineis?.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </Select>
+              </Stack>
+            )}
+
+            <DefaultInput
+              title="Nome da movimentação"
+              position="cima"
+              placeholder="Ex.: Mercado"
+              value={values.name}
+              onChange={handleChange("name")}
+            />
+
+            <Stack spacing={2}>
+              <RotuloCampo>Tipo da movimentação</RotuloCampo>
+              <SeletorPilulas
+                ariaLabel={"Tipo da movimentação"}
+                opcoes={[
+                  {
+                    valor: "IN",
+                    label: "Entrada",
+                    cor: vidro.entrada,
+                    corFundo: vidro.entradaBg,
+                  },
+                  {
+                    valor: "OUT",
+                    label: "Saída",
+                    cor: vidro.saida,
+                    corFundo: vidro.saidaBg,
+                  },
+                ]}
+                valor={values.movement_type as "IN" | "OUT" | ""}
+                onChange={(tipo) => setFieldValue("movement_type", tipo)}
+              />
+            </Stack>
+
+            <Stack spacing={2}>
+              <RotuloCampo htmlFor="movimento-categoria">Categoria</RotuloCampo>
               <Select
-                placeholder="Selecione o painel"
-                borderColor={"border.default"}
-                borderRadius={"10px"}
-                value={painelSelecionadoId}
-                onChange={(e) => setPainelSelecionadoId(e.target.value)}
+                id="movimento-categoria"
+                h={"42px"}
+                placeholder={
+                  selecionarPainel && !painelSelecionadoId
+                    ? "Escolha um painel primeiro"
+                    : "Selecione a categoria"
+                }
+                isDisabled={selecionarPainel && !painelSelecionadoId}
+                value={values.category_id || ""}
+                onChange={handleChange("category_id")}
+                {...estiloCampo}
               >
-                {paineis?.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
+                {categoriasAtuais.map((categoria) => (
+                  <option key={categoria.id} value={categoria.id}>
+                    {categoria.name}
                   </option>
                 ))}
               </Select>
             </Stack>
-          )}
 
-          <DefaultInput
-            title="Nome da movimentação"
-            position="cima"
-            placeholder="Informe o nome da movimentação"
-            value={values.name}
-            onChange={handleChange("name")}
-          />
+            <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={5}>
+              <DefaultInput
+                title="Valor"
+                placeholder="R$ 0,00"
+                position="cima"
+                mono
+                value={String(values.value)}
+                onChange={(e) =>
+                  setFieldValue("value", maskCurrencyInput(e.target.value))
+                }
+              />
 
-          <Stack mt={"20px"}>
-            <Text fontWeight={"bold"}>Tipo</Text>
-            <Select
-              placeholder="Selecione a categoria"
-              borderColor={"gray.400"}
-              borderRadius={"10px"}
-              value={values.category_id || ""}
-              onChange={handleChange("category_id")}
-            >
-              {categoriasAtuais.map((categoria, index) => (
-                <option key={index} value={categoria.id}>
-                  {categoria.name}
-                </option>
-              ))}
-            </Select>
+              <DefaultInput
+                title="Data"
+                placeholder="Informe a data da movimentação"
+                position="cima"
+                type="date"
+                value={values.date}
+                onChange={handleChange("date")}
+              />
+            </SimpleGrid>
           </Stack>
-
-          <Stack mt="20px">
-            <Text fontWeight={"bold"}>Tipo da movimentação</Text>
-            <RadioGroup
-              value={values.movement_type}
-              onChange={handleChange("movement_type")}
-            >
-              <Radio color="red" value="IN" mr={"20px"}>
-                Entrada
-              </Radio>
-              <Radio color="red" value="OUT">
-                Saída
-              </Radio>
-            </RadioGroup>
-          </Stack>
-
-          <DefaultInput
-            title="Valor da movimentação"
-            placeholder="Informa o valor da movimentação"
-            position="cima"
-            mt="20px"
-            value={String(values.value)}
-            onChange={(e) =>
-              setFieldValue("value", maskCurrencyInput(e.target.value))
-            }
-          />
-
-          <DefaultInput
-            title="Data da movimentação"
-            placeholder="Informe a data movimentação"
-            position="cima"
-            mt="20px"
-            type="date"
-            value={values.date}
-            onChange={handleChange("date")}
-          />
         </ModalBody>
 
-        <ModalFooter display={"flex"} justifyContent={"center"}>
-          <DefaultButton
-            icon={FaSave}
-            title="Salvar"
-            w="150px"
+        <ModalFooter mt={4}>
+          <BotaoPilula
+            h={"40px"}
+            px={5}
+            leftIcon={<Icon as={FaSave} boxSize={"13px"} />}
             isLoading={isLoading}
             onClick={handleClick}
-          />
+          >
+            Salvar
+          </BotaoPilula>
         </ModalFooter>
       </ModalContent>
     </Modal>

@@ -12,13 +12,16 @@ import {
   Flex,
   HStack,
   Icon,
-  Link,
+  IconButton,
   Spinner,
   Stack,
   Text,
   useDisclosure,
   useToast,
 } from "@chakra-ui/react";
+import { useGlassStyles } from "@/componnents/glass";
+import { BotaoPilula, PainelVidro, RotuloSecao } from "@/componnents/glass-ui";
+import { ScrollBarcss } from "@/utils/scroll-bar-css";
 import { Menu } from "@/componnents/menu";
 import { MenuMobile } from "@/componnents/menu-mobile";
 import { useAuthContext } from "@/contexts/AuthContext";
@@ -36,6 +39,7 @@ export default function CategoriasFinanceiro() {
   const { isOpen, onOpen, onClose } = useDisclosure();
   const { listCategories, deleteCategory } = useCategoies();
   const { listPanels } = usePanels();
+  const vidro = useGlassStyles();
   const [categoriaSelecionada, setCategoriaSelecionada] = useState<
     CategoriesType | undefined
   >(undefined);
@@ -127,149 +131,167 @@ export default function CategoriasFinanceiro() {
         onConfirm={handleDelete}
       />
 
-      <Box w={"full"} overflow="auto">
-        <HStack justifyContent={"space-between"} mt={"10px"}>
-          <Text fontSize={{ base: "xl", lg: "2xl" }} fontWeight={"bold"}>
+      <Box w={"full"} overflow="auto" css={ScrollBarcss}>
+        <HStack justifyContent={"space-between"} mt={"10px"} gap={3}>
+          <Text
+            fontSize={{ base: "2xl", lg: "3xl" }}
+            fontWeight={"bold"}
+            color={"text.primary"}
+          >
             Categorias
           </Text>
 
           {id_panel ? (
-            <Link
-              display={"flex"}
-              flexDir={"row"}
-              alignItems={"center"}
-              gap={2}
+            <BotaoPilula
               onClick={() => {
                 setCategoriaSelecionada(undefined);
                 onOpen();
               }}
             >
-              <Text fontSize={{ base: "md", lg: "lg" }}>Nova categoria</Text>
-              <Icon
-                as={IoIosAddCircleOutline}
-                boxSize={{ base: "6", lg: "8" }}
-              />
-            </Link>
+              <Icon as={IoIosAddCircleOutline} boxSize={5} />
+              Nova categoria
+            </BotaoPilula>
           ) : null}
         </HStack>
 
-        <Flex mt={5} gap={3} flexWrap="wrap">
-          {panels?.data.map((panel) => (
-            <Box
-              key={panel.id}
-              as="button"
-              px={4}
-              py={2}
-              bg="surface.card"
-              borderWidth={2}
-              borderRadius="8px"
-              borderColor={
-                painel?.id === panel.id ? "accent.text" : "border.default"
-              }
-              color={painel?.id === panel.id ? "accent.text" : "text.muted"}
-              fontWeight="bold"
-              onClick={() => handleSelectPanel(panel.id ?? 0)}
-            >
-              {panel.name}
-            </Box>
-          ))}
+        <RotuloSecao mt={6}>Painel</RotuloSecao>
+        <Flex mt={3} gap={2} flexWrap="wrap">
+          {panels?.data.map((panel) => {
+            const selecionado = painel?.id === panel.id;
+
+            return (
+              <Box
+                key={panel.id}
+                as="button"
+                aria-pressed={selecionado}
+                h={"38px"}
+                px={4}
+                borderRadius={"full"}
+                border={"1px solid"}
+                borderColor={selecionado ? vidro.azul : vidro.border}
+                bg={selecionado ? vidro.chipBg : vidro.rowBg}
+                color={selecionado ? vidro.azul : "text.primary"}
+                fontSize={"sm"}
+                fontWeight={selecionado ? "semibold" : "medium"}
+                transition={"background-color 0.2s ease, border-color 0.2s ease"}
+                _hover={{
+                  bg: selecionado ? vidro.chipBg : vidro.rowBgHover,
+                  borderColor: selecionado ? vidro.azul : vidro.borderHover,
+                }}
+                _focusVisible={{
+                  outline: "2px solid",
+                  outlineColor: vidro.azul,
+                  outlineOffset: "2px",
+                }}
+                onClick={() => handleSelectPanel(panel.id ?? 0)}
+              >
+                {panel.name}
+              </Box>
+            );
+          })}
         </Flex>
 
-        <HStack
-          display={{ base: "none", md: "flex" }}
-          mt={5}
-          h={"40px"}
-          bg={"menu_principal"}
-          borderRadius={5}
-          p={5}
-        >
-          <Text w={"25%"} fontWeight={"semi-bold"} color={"white"}>
-            Categoria
-          </Text>
-          <Text w={"10%"} fontWeight={"semi-bold"} color={"white"}>
-            Cor
-          </Text>
-        </HStack>
+        <PainelVidro mt={6}>
+          <RotuloSecao>
+            {painel ? `Categorias de ${painel.name}` : "Categorias"}
+          </RotuloSecao>
 
-        <Stack mt={5}>
-          {isLoadingPanels || isLoadingCategories ? (
-            <Center mt={20}>
-              <Spinner size={"lg"} />
-            </Center>
-          ) : !id_panel ? (
-            <Center mt={20}>
-              <Text fontSize={"lg"} fontWeight={"bold"} color={"text.muted"}>
-                Nenhum painel cadastrado!
+          <Flex
+            mt={4}
+            h={"32px"}
+            alignItems={"center"}
+            px={{ base: "10px", lg: "15px" }}
+            borderBottom={"1px solid"}
+            borderColor={vidro.hairline}
+          >
+            <Text
+              fontSize={"xs"}
+              fontWeight={"bold"}
+              letterSpacing={"0.14em"}
+              textTransform={"uppercase"}
+              color={vidro.textoSuave}
+            >
+              Categoria
+            </Text>
+          </Flex>
+
+          <Stack mt={2} gap={2}>
+            {isLoadingPanels || isLoadingCategories ? (
+              <Center py={16}>
+                <Spinner size={"lg"} />
+              </Center>
+            ) : !id_panel ? (
+              <Text py={10} textAlign={"center"} color={vidro.textoSuave}>
+                Nenhum painel cadastrado. Crie um painel em Contas financeiras
+                para adicionar categorias.
               </Text>
-            </Center>
-          ) : categories && categories.data.length > 0 ? (
-            categories.data.map((categoria, index) => (
-              <Flex
-                key={categoria.id}
-                flexDir={{ base: "column", md: "row" }}
-                alignItems={{ base: "flex-start", md: "center" }}
-                h={{ base: "auto", md: "40px" }}
-                bg={
-                  index % 2 === 0
-                    ? "surface.stripe.odd"
-                    : "surface.stripe.even"
-                }
-                borderRadius={5}
-                p={{ base: 3, md: 5 }}
-                gap={{ base: 2, md: 0 }}
-              >
-                <HStack w={{ base: "100%", md: "25%" }}>
-                  <Text
-                    display={{ base: "inline", md: "none" }}
-                    fontWeight="bold"
-                    fontSize="sm"
-                  >
-                    Categoria:
-                  </Text>
-                  <Text fontWeight={"semi-bold"}>{categoria.name}</Text>
-                </HStack>
-
-                <HStack w={{ base: "100%", md: "65%" }}>
-                  <Text
-                    display={{ base: "inline", md: "none" }}
-                    fontWeight="bold"
-                    fontSize="sm"
-                  >
-                    Cor:
-                  </Text>
+            ) : categories && categories.data.length > 0 ? (
+              categories.data.map((categoria) => (
+                <Flex
+                  key={categoria.id}
+                  alignItems={"center"}
+                  gap={3}
+                  minH={"48px"}
+                  px={{ base: "10px", lg: "15px" }}
+                  bg={vidro.rowBg}
+                  borderRadius={"10px"}
+                  transition={"background-color 0.2s ease"}
+                  _hover={{ bg: vidro.rowBgHover }}
+                >
                   <Box
-                    w={"14px"}
-                    h={"14px"}
-                    borderRadius={5}
+                    flexShrink={0}
+                    boxSize={"10px"}
+                    borderRadius={"full"}
                     bg={categoria.color}
+                    boxShadow={`0 0 0 2px ${vidro.hairline}`}
                   />
-                </HStack>
+                  <Text
+                    flex={1}
+                    minW={0}
+                    noOfLines={1}
+                    fontWeight={"medium"}
+                    color={"text.primary"}
+                    title={categoria.name}
+                  >
+                    {categoria.name}
+                  </Text>
 
-                <HStack gap={4} alignSelf={{ base: "flex-end", md: "center" }}>
-                  <Icon
-                    as={FaPencil}
-                    cursor="pointer"
-                    onClick={() => {
-                      setCategoriaSelecionada(categoria);
-                      onOpen();
-                    }}
-                  />
-                  <Icon
-                    as={FaTrash}
-                    cursor="pointer"
-                    onClick={() => setCategoriaParaExcluir(categoria)}
-                  />
-                </HStack>
-              </Flex>
-            ))
-          ) : (
-            <Center mt={20}>
-              <Text fontSize={"lg"} fontWeight={"bold"} color={"text.muted"}>
-                Nenhuma categoria cadastrada!
+                  <HStack gap={{ base: 0, lg: 1 }} flexShrink={0}>
+                    <IconButton
+                      aria-label={`Editar ${categoria.name}`}
+                      icon={<Icon as={FaPencil} boxSize="13px" />}
+                      size="sm"
+                      variant="ghost"
+                      color={vidro.textoSuave}
+                      _hover={{ color: vidro.azul, bg: vidro.chipBg }}
+                      onClick={() => {
+                        setCategoriaSelecionada(categoria);
+                        onOpen();
+                      }}
+                    />
+                    <IconButton
+                      aria-label={`Excluir ${categoria.name}`}
+                      icon={<Icon as={FaTrash} boxSize="12px" />}
+                      size="sm"
+                      variant="ghost"
+                      color={vidro.textoSuave}
+                      _hover={{ color: vidro.saida, bg: vidro.saidaBg }}
+                      onClick={() => setCategoriaParaExcluir(categoria)}
+                    />
+                  </HStack>
+                </Flex>
+              ))
+            ) : (
+              <Text py={10} textAlign={"center"} color={vidro.textoSuave}>
+                Nenhuma categoria neste painel. Use{" "}
+                <Text as="span" fontWeight={"semibold"} color={vidro.azul}>
+                  Nova categoria
+                </Text>{" "}
+                para criar a primeira.
               </Text>
-            </Center>
-          )}
-        </Stack>
+            )}
+          </Stack>
+        </PainelVidro>
       </Box>
     </Flex>
   );

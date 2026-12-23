@@ -3,7 +3,6 @@
 import { ptBR } from "date-fns/locale";
 import "react-day-picker/dist/style.css";
 import { CiClock2 } from "react-icons/ci";
-import { FiChevronLeft } from "react-icons/fi";
 import "../../../../utils/mini-calendar.css";
 import { Menu } from "@/componnents/menu";
 import { MenuMobile } from "@/componnents/menu-mobile";
@@ -11,8 +10,9 @@ import { DayPicker } from "react-day-picker";
 import { MdOutlinePlaylistAdd } from "react-icons/md";
 import { ScrollBarcss } from "@/utils/scroll-bar-css";
 import { useRouter, useSearchParams } from "next/navigation";
-import { DefaultButton } from "@/componnents/default-button";
 import { CardTarefa } from "@/componnents/atividades/card-tarefa";
+import { BotaoPilula, PainelVidro } from "@/componnents/glass-ui";
+import { useGlassStyles } from "@/componnents/glass";
 
 import {
   Box,
@@ -22,6 +22,7 @@ import {
   SimpleGrid,
   Stack,
   Text,
+  useColorModeValue,
   useDisclosure,
 } from "@chakra-ui/react";
 import { TarefaModal } from "@/componnents/atividades/tarefa-modal";
@@ -32,8 +33,89 @@ import { useState } from "react";
 import { FaCheck } from "react-icons/fa";
 import { useAuthContext } from "@/contexts/AuthContext";
 
+// Anel de progresso: quantas tarefas do dia já foram concluídas
+function AnelProgresso({
+  concluidas,
+  total,
+}: {
+  concluidas: number;
+  total: number;
+}) {
+  const vidro = useGlassStyles();
+  const tamanho = 40;
+  const traco = 3;
+  const raio = (tamanho - traco) / 2;
+  const circunferencia = 2 * Math.PI * raio;
+  const progresso = total > 0 ? concluidas / total : 0;
+
+  if (total > 0 && concluidas === total) {
+    return (
+      <Flex
+        boxSize={`${tamanho}px`}
+        flexShrink={0}
+        align={"center"}
+        justify={"center"}
+        borderRadius={"full"}
+        bg={vidro.entradaBg}
+        aria-label={"Todas as tarefas concluídas"}
+        role={"img"}
+      >
+        <Icon as={FaCheck} boxSize={4} color={vidro.entrada} />
+      </Flex>
+    );
+  }
+
+  return (
+    <Box
+      position={"relative"}
+      boxSize={`${tamanho}px`}
+      flexShrink={0}
+      role={"img"}
+      aria-label={`${concluidas} de ${total} tarefas concluídas`}
+    >
+      <svg width={tamanho} height={tamanho} style={{ transform: "rotate(-90deg)" }}>
+        <circle
+          cx={tamanho / 2}
+          cy={tamanho / 2}
+          r={raio}
+          fill="none"
+          stroke={vidro.hairline}
+          strokeWidth={traco}
+        />
+        <circle
+          cx={tamanho / 2}
+          cy={tamanho / 2}
+          r={raio}
+          fill="none"
+          stroke={vidro.azul}
+          strokeWidth={traco}
+          strokeLinecap="round"
+          strokeDasharray={circunferencia}
+          strokeDashoffset={circunferencia * (1 - progresso)}
+        />
+      </svg>
+      <Text
+        position={"absolute"}
+        inset={0}
+        display={"flex"}
+        alignItems={"center"}
+        justifyContent={"center"}
+        fontSize={"10px"}
+        fontWeight={"semibold"}
+        fontFamily={"var(--font-geist-mono)"}
+        color={vidro.textoSuave}
+        aria-hidden
+      >
+        {concluidas}/{total}
+      </Text>
+    </Box>
+  );
+}
+
 export default function TarefasSemanais() {
   const router = useRouter();
+  const vidro = useGlassStyles();
+  const textoHoje = useColorModeValue("white", "#0B1220");
   const { user } = useAuthContext();
   const searchParams = useSearchParams();
   const { listTarefaPorDia } = useTarefas();
@@ -51,9 +133,8 @@ export default function TarefasSemanais() {
   endOfWeek.setHours(0, 0, 0, 0);
   endOfWeek.setDate(startOfWeek.getDate() + 6);
 
-  const monthName = parsedDate
-    .toLocaleString("pt-BR", { month: "long" })
-    .replace(/^\w/, (c) => c.toUpperCase());
+  const monthName = parsedDate.toLocaleString("pt-BR", { month: "long" });
+  const hoje = new Date();
 
   const weekDays = Array.from({ length: 7 }).map((_, index) => {
     const d = new Date(startOfWeek);
@@ -84,6 +165,14 @@ export default function TarefasSemanais() {
     return text.charAt(0).toUpperCase() + text.slice(1);
   }
 
+  function isHoje(day: Date) {
+    return (
+      day.getFullYear() === hoje.getFullYear() &&
+      day.getMonth() === hoje.getMonth() &&
+      day.getDate() === hoje.getDate()
+    );
+  }
+
   return (
     <Flex
       w={"100%"}
@@ -106,8 +195,8 @@ export default function TarefasSemanais() {
       />
 
       <Stack
-        // mt={5}
         px={{ base: 2, md: 5, lg: 10 }}
+        pb={6}
         w={`full`}
         overflow={"auto"}
         css={ScrollBarcss}
@@ -117,35 +206,42 @@ export default function TarefasSemanais() {
           justifyContent={`space-between`}
           alignItems={{ base: "flex-start", md: "center" }}
           flexDir={{ base: "column", md: "row" }}
+          gap={4}
         >
           <Text
             color={"text.primary"}
-            fontSize={{ base: "lg", md: "xl", lg: "2xl" }}
+            fontSize={{ base: "xl", lg: "3xl" }}
             fontWeight={`bold`}
-            mb={5}
+            letterSpacing={"-0.01em"}
           >
-            {`${getWeekOfMonth(parsedDate)}° semana de ${monthName}`}
+            {`${getWeekOfMonth(parsedDate)}ª semana de ${monthName}`}
           </Text>
 
-          <DefaultButton
-            icon={MdOutlinePlaylistAdd}
-            title="Adicionar tarefa"
-            w="180px"
+          <BotaoPilula
+            leftIcon={<Icon as={MdOutlinePlaylistAdd} boxSize={5} />}
             onClick={() => onOpen()}
-          />
+          >
+            Adicionar tarefa
+          </BotaoPilula>
         </Flex>
 
         <SimpleGrid
-          justifyContent={"space-between"}
           columns={{ base: 1, sm: 2, md: 3, lg: 4 }}
           mt={{ base: 4, lg: 8 }}
-          spacing={{ base: 4, md: 6, lg: 10 }}
-          borderColor={"gray.400"}
+          spacing={{ base: 4, md: 6, lg: 8 }}
         >
-          <Box display={{ base: "none", lg: "block" }}>
+          <PainelVidro
+            display={{ base: "none", lg: "flex" }}
+            justifyContent={"center"}
+            h={400}
+            p={"18px"}
+          >
             <DayPicker
               mode={undefined}
               showOutsideDays
+              defaultMonth={startOfWeek}
+              modifiers={{ semana: { from: startOfWeek, to: endOfWeek } }}
+              modifiersClassNames={{ semana: "rdp-semana" }}
               onDayClick={() => router.push("/modules/tarefas/calendario")}
               formatters={{
                 formatCaption: (date) => {
@@ -158,88 +254,123 @@ export default function TarefasSemanais() {
               }}
               locale={ptBR}
             />
-          </Box>
-          {weekDays.map((day, index) => {
+          </PainelVidro>
+
+          {weekDays.map((day) => {
             const tarefaDoDia = tarefas?.data[String(day.getUTCDate())];
             const totalTarefas = tarefaDoDia?.totalTarefas ?? 0;
             const totalConcluidas = tarefaDoDia?.totalConcluidas ?? 0;
-            const porcentagem =
-              totalTarefas > 0 ? (totalConcluidas / totalTarefas) * 100 : 0;
+            const ehHoje = isHoje(day);
+
             return (
-              <Box
-                py={3}
-                w="100%"
+              <PainelVidro
+                key={day.toISOString()}
+                p={"16px"}
                 h={{ base: "auto", lg: 400 }}
                 minH={{ base: 200, md: 300 }}
-                key={index}
                 display={`flex`}
                 flexDir={`column`}
-                alignItems={`center`}
-                borderWidth={2}
-                bg={"surface.card"}
-                boxShadow={"md"}
-                borderRadius={8}
-                borderColor={
-                  day.getDate() === new Date().getDate()
-                    ? "accent.text"
-                    : "surface.card"
+                borderColor={ehHoje ? vidro.azul : vidro.border}
+                boxShadow={
+                  ehHoje
+                    ? `${vidro.shadow}, inset 0 0 0 1px ${vidro.azul}`
+                    : vidro.shadow
                 }
+                aria-current={ehHoje ? "date" : undefined}
               >
                 <Flex
                   justifyContent={`space-between`}
                   alignItems={`flex-start`}
-                  w={`full`}
-                  px={3}
+                  gap={3}
                 >
-                  <Stack>
+                  <Stack gap={1} minW={0}>
+                    <HStack gap={2}>
+                      <Text
+                        fontSize={"xs"}
+                        fontWeight={"bold"}
+                        letterSpacing={"0.18em"}
+                        textTransform={"uppercase"}
+                        color={vidro.azul}
+                        noOfLines={1}
+                      >
+                        {day.toLocaleDateString("pt-BR", { weekday: "long" })}
+                      </Text>
+                      {ehHoje && (
+                        <Text
+                          px={2}
+                          py={"1px"}
+                          borderRadius={"full"}
+                          bg={vidro.azul}
+                          color={textoHoje}
+                          fontSize={"10px"}
+                          fontWeight={"bold"}
+                          letterSpacing={"0.08em"}
+                          textTransform={"uppercase"}
+                        >
+                          Hoje
+                        </Text>
+                      )}
+                    </HStack>
+
                     <Text
-                      fontWeight={`bold`}
-                      fontSize={{ base: "md", lg: "lg" }}
+                      fontSize={"2xl"}
+                      fontWeight={"semibold"}
+                      color={"text.primary"}
+                      fontFamily={"var(--font-geist-mono)"}
+                      letterSpacing={"-0.01em"}
+                      sx={{ fontVariantNumeric: "tabular-nums" }}
                     >
-                      {day
-                        .toLocaleDateString("pt-BR", { weekday: "long" })
-                        .replace(/^\w/, (c) => c.toUpperCase())}{" "}
-                      -{" "}
                       {day.toLocaleDateString("pt-BR", {
                         day: "2-digit",
                         month: "2-digit",
                       })}
                     </Text>
 
-                    <HStack alignItems={"center"}>
+                    <HStack gap={1.5} color={vidro.textoSuave}>
                       <Icon as={CiClock2} sx={{ strokeWidth: 1 }} />
-                      <Text fontSize={{ base: "xs", lg: "sm" }}>
-                        {tarefaDoDia?.tempoRestante ?? "0h0m"} restante |{" "}
-                        {tarefaDoDia?.totalTarefas ?? 0} atividades
+                      <Text fontSize={"xs"}>
+                        <Text
+                          as="span"
+                          fontFamily={"var(--font-geist-mono)"}
+                        >
+                          {tarefaDoDia?.tempoRestante ?? "0h0m"}
+                        </Text>{" "}
+                        restantes · {totalTarefas}{" "}
+                        {totalTarefas === 1 ? "tarefa" : "tarefas"}
                       </Text>
                     </HStack>
                   </Stack>
 
-                  {tarefaDoDia?.totalConcluidas === totalTarefas ? (
-                    <Icon as={FaCheck} color={`green.600`} mt={3} boxSize={6} />
-                  ) : (
-                    <Box
-                      w={8}
-                      h={8}
-                      borderRadius="full"
-                      borderWidth={`2px`}
-                      borderColor={`var(--chakra-colors-text-primary)`}
-                      bg={`conic-gradient(var(--chakra-colors-text-primary) ${porcentagem}%, transparent ${porcentagem}%)`}
+                  {totalTarefas > 0 && (
+                    <AnelProgresso
+                      concluidas={totalConcluidas}
+                      total={totalTarefas}
                     />
                   )}
                 </Flex>
 
-                <Box w={"full"} h={"2px"} bg={"border.default"} mt={5} />
+                <Box
+                  w={"full"}
+                  h={"1px"}
+                  bg={vidro.hairline}
+                  mt={4}
+                  flexShrink={0}
+                />
 
                 <Flex
+                  flex={1}
+                  minH={0}
                   overflowY={"auto"}
                   flexDir={`column`}
+                  gap={2.5}
+                  pt={3}
+                  pr={1}
                   css={ScrollBarcss}
-                  w={`full`}
                 >
-                  {tarefaDoDia && tarefaDoDia?.tarefas.length > 0 ? (
-                    tarefaDoDia?.tarefas.map((tarefa) => (
+                  {tarefaDoDia && tarefaDoDia.tarefas.length > 0 ? (
+                    tarefaDoDia.tarefas.map((tarefa) => (
                       <CardTarefa
+                        key={tarefa.id}
                         dadosTarefa={tarefa}
                         refetch={() => refetch()}
                         onClick={() => {
@@ -248,16 +379,14 @@ export default function TarefasSemanais() {
                       />
                     ))
                   ) : (
-                    <Text
-                      textAlign={`center`}
-                      fontWeight={`bold`}
-                      mt={{ base: 8, lg: 20 }}
-                    >
-                      Nenhuma tarefa cadastrada
-                    </Text>
+                    <Flex flex={1} align={"center"} justify={"center"} py={6}>
+                      <Text fontSize={"sm"} color={vidro.textoSuave}>
+                        Nenhuma tarefa
+                      </Text>
+                    </Flex>
                   )}
                 </Flex>
-              </Box>
+              </PainelVidro>
             );
           })}
         </SimpleGrid>

@@ -1,6 +1,6 @@
 import {
   Box,
-  HStack,
+  Icon,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -10,16 +10,22 @@ import {
   ModalOverlay,
   Stack,
   Text,
+  useDisclosure,
   useToast,
 } from "@chakra-ui/react";
 import { DefaultInput } from "../default-input";
-import { DefaultButton } from "../default-button";
 import { FaSave, FaTrash } from "react-icons/fa";
 import { useState } from "react";
-import { SketchPicker } from "react-color";
+import { SeletorCor } from "../seletor-cor";
 import { listCategoriesType, useTarefas } from "@/hooks/useTarefas";
 import { useFormik } from "formik";
 import { useAuthContext } from "@/contexts/AuthContext";
+import {
+  BotaoExcluir,
+  BotaoPilula,
+  DialogoExcluir,
+  RotuloCampo,
+} from "../glass-ui";
 
 type Props = {
   isOpen: boolean;
@@ -30,6 +36,7 @@ type Props = {
 
 export function CategoriaModal({ isOpen, onClose, reload, categoria }: Props) {
   const toast = useToast();
+  const confirmacao = useDisclosure();
   const { user } = useAuthContext();
   const [isLoading, setIsLoading] = useState(false);
   const { createCategoria, deleteCategoria, editCategoria } = useTarefas();
@@ -86,6 +93,8 @@ export function CategoriaModal({ isOpen, onClose, reload, categoria }: Props) {
         title: "Categoria deletada com sucesso!",
       });
 
+      confirmacao.onClose();
+
       onClose();
       reload();
       resetForm();
@@ -96,6 +105,7 @@ export function CategoriaModal({ isOpen, onClose, reload, categoria }: Props) {
         status: "error",
         title: "Erro ao deletar categoria!",
       });
+      confirmacao.onClose();
     } finally {
       setIsLoading(false);
     }
@@ -120,63 +130,81 @@ export function CategoriaModal({ isOpen, onClose, reload, categoria }: Props) {
         position: "top",
         isClosable: true,
         status: "error",
-        title: "Erro ao cadastrar tarefa!",
+        title: "Erro ao cadastrar categoria!",
       });
     } finally {
       setIsLoading(false);
     }
   }
 
+
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="xl">
-      <ModalOverlay />
-      <ModalContent mx={{ base: 4 }}>
-        <ModalHeader display={"flex"}>
-          <Text fontSize={"2xl"} fontWeight={"bold"}>
-            {!categoria?.id ? "Adicionar categoria" : "Editar categoria"}
-          </Text>
-        </ModalHeader>
-        <ModalCloseButton />
-        <ModalBody>
-          <DefaultInput
-            placeholder="Informe o nome da categoria"
-            position="cima"
-            title="Categoria"
-            value={values.nome}
-            onChange={handleChange("nome")}
-          />
-
-          <Stack mt={5}>
-            <Text fontWeight={"bold"}>Selecione a cor</Text>
-            <HStack>
-              <SketchPicker
-                color={values.cor}
-                onChange={(c: any) => setFieldValue("cor", c.hex)}
+    <>
+      <Modal isOpen={isOpen} onClose={onClose} size="xl" scrollBehavior="inside">
+        <ModalOverlay />
+        <ModalContent mx={{ base: 4 }}>
+          <ModalHeader>
+            <Text fontSize={"2xl"} fontWeight={"bold"}>
+              {!categoria?.id ? "Adicionar categoria" : "Editar categoria"}
+            </Text>
+          </ModalHeader>
+          <ModalCloseButton />
+          <ModalBody>
+            <Stack spacing={5}>
+              <DefaultInput
+                placeholder="Ex.: Estudos"
+                position="cima"
+                title="Nome"
+                value={values.nome}
+                onChange={handleChange("nome")}
               />
-            </HStack>
-          </Stack>
-        </ModalBody>
-        <ModalFooter gap={5} mt={"30px"} display={"flex"}>
-          {categoria && (
-            <DefaultButton
-              icon={FaTrash}
-              title="Excluir"
-              bg="linear(to-r, #41150f, #650d0d)"
-              onClick={() => handleDeleteCategoria()}
-              w="150px"
-              isLoading={isLoading}
-            />
-          )}
 
-          <DefaultButton
-            icon={FaSave}
-            title="Salvar"
-            w="150px"
-            isLoading={isLoading}
-            onClick={() => handleSubmit()}
-          />
-        </ModalFooter>
-      </ModalContent>
-    </Modal>
+              <Stack spacing={2}>
+                <RotuloCampo>Cor</RotuloCampo>
+                <SeletorCor
+                  valor={values.cor}
+                  nome={values.nome}
+                  onChange={(cor) => setFieldValue("cor", cor)}
+                />
+              </Stack>
+            </Stack>
+          </ModalBody>
+          <ModalFooter gap={3} mt={4} justifyContent={"space-between"}>
+            {categoria?.id ? (
+              <BotaoExcluir
+                leftIcon={<Icon as={FaTrash} boxSize={"12px"} />}
+                isDisabled={isLoading}
+                onClick={confirmacao.onOpen}
+              >
+                Excluir
+              </BotaoExcluir>
+            ) : (
+              <Box />
+            )}
+
+            <BotaoPilula
+              h={"40px"}
+              px={5}
+              leftIcon={<Icon as={FaSave} boxSize={"13px"} />}
+              isLoading={isLoading}
+              onClick={() => handleSubmit()}
+            >
+              Salvar
+            </BotaoPilula>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+
+      <DialogoExcluir
+        titulo={"Excluir categoria"}
+        isOpen={confirmacao.isOpen}
+        onClose={confirmacao.onClose}
+        onConfirm={() => handleDeleteCategoria()}
+        isLoading={isLoading}
+      >
+        Excluir a categoria <b>{categoria?.nome}</b>? Esta ação não pode ser
+        desfeita.
+      </DialogoExcluir>
+    </>
   );
 }

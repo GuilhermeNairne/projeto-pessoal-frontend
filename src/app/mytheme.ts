@@ -37,6 +37,33 @@ const myTheme = extendTheme({
       },
     },
   },
+  components: {
+    // Vale para Modal e AlertDialog: mesmo vidro dos painéis do financeiro
+    Modal: {
+      baseStyle: {
+        overlay: {
+          bg: "rgba(15, 23, 42, 0.35)",
+          backdropFilter: "blur(6px)",
+          _dark: { bg: "rgba(6, 10, 20, 0.55)" },
+        },
+        dialog: {
+          bg: "linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(236, 242, 255, 0.94) 100%)",
+          border: "1px solid",
+          borderColor: "rgba(47, 91, 211, 0.16)",
+          borderRadius: "20px",
+          boxShadow:
+            "inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 24px 60px -20px rgba(15, 23, 42, 0.35)",
+          backdropFilter: "blur(16px) saturate(140%)",
+          _dark: {
+            bg: "linear-gradient(160deg, rgba(30, 42, 68, 0.96) 0%, rgba(20, 29, 50, 0.97) 100%)",
+            borderColor: "rgba(255, 255, 255, 0.08)",
+            boxShadow:
+              "inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 24px 60px -20px rgba(0, 0, 0, 0.7)",
+          },
+        },
+      },
+    },
+  },
   styles: {
     global: {
       body: {
