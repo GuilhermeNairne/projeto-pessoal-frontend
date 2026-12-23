@@ -1,29 +1,48 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery } from "react-query";
 import { Menu } from "@/componnents/menu";
 import { useAdmin } from "@/hooks/useAdmin";
 import { MenuMobile } from "@/componnents/menu-mobile";
 import { RoleType } from "@/types/admin-types";
 import { FaPencil } from "react-icons/fa6";
-import { FaPlus, FaSave, FaTimes, FaTrash } from "react-icons/fa";
+import { FaCheck, FaPlus, FaShieldAlt, FaTimes, FaTrash } from "react-icons/fa";
 import {
+  AlertDialog,
+  AlertDialogBody,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogOverlay,
   Box,
+  Button,
   Center,
   Flex,
+  Grid,
   HStack,
   Icon,
+  IconButton,
   Input,
   Spinner,
   Stack,
   Text,
   useToast,
 } from "@chakra-ui/react";
-import { DefaultButton } from "@/componnents/default-button";
+import { useGlassStyles } from "@/componnents/glass";
+import { BotaoPilula, PainelVidro, RotuloSecao } from "@/componnents/glass-ui";
+import { ScrollBarcss } from "@/utils/scroll-bar-css";
+
+// Colunas compartilhadas entre o cabeçalho e as linhas
+const COLUNAS = {
+  base: "minmax(0, 1fr) auto",
+  md: "minmax(0, 1fr) 140px 88px",
+};
 
 export default function Papeis() {
   const toast = useToast();
+  const vidro = useGlassStyles();
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const { listRoles, createRole, renameRole, deleteRole } = useAdmin();
 
   const {
@@ -40,6 +59,10 @@ export default function Papeis() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editValue, setEditValue] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [papelParaExcluir, setPapelParaExcluir] = useState<RoleType | null>(
+    null,
+  );
+  const [isDeleting, setIsDeleting] = useState(false);
 
   function errorMessage(error: any, fallback: string) {
     if (error?.response?.status === 409) return "Já existe um papel com esse nome";
@@ -114,8 +137,10 @@ export default function Papeis() {
   }
 
   async function handleDeleteRole(role: RoleType) {
+    setIsDeleting(true);
     try {
       await deleteRole(role.id);
+      setPapelParaExcluir(null);
       refetch();
 
       return toast({
@@ -125,14 +150,44 @@ export default function Papeis() {
         isClosable: true,
       });
     } catch (error) {
+      setPapelParaExcluir(null);
+
       return toast({
         title: errorMessage(error, "Erro ao remover papel"),
         status: "error",
         position: "top",
         isClosable: true,
       });
+    } finally {
+      setIsDeleting(false);
     }
   }
+
+  const estiloInput = {
+    h: "40px",
+    borderRadius: "10px",
+    bg: vidro.rowBg,
+    borderColor: vidro.hairline,
+    _hover: { borderColor: vidro.borderHover },
+    _focusVisible: {
+      borderColor: vidro.azul,
+      boxShadow: `0 0 0 1px ${vidro.azul}`,
+    },
+  } as const;
+
+  const estiloCabecalho = {
+    fontSize: "xs",
+    fontWeight: "bold",
+    letterSpacing: "0.14em",
+    textTransform: "uppercase",
+    color: vidro.textoSuave,
+  } as const;
+
+  const estiloAcao = {
+    size: "sm",
+    variant: "ghost",
+    color: vidro.textoSuave,
+  } as const;
 
   return (
     <Flex
@@ -146,156 +201,221 @@ export default function Papeis() {
       <MenuMobile />
       <Menu />
 
-      <Flex w={"full"} h={"full"} flexDir={"column"}>
-        <HStack mt={"35px"}>
-          <Text fontSize={"2xl"} fontWeight={"bold"}>
-            Papéis
-          </Text>
-        </HStack>
+      <AlertDialog
+        isOpen={!!papelParaExcluir}
+        leastDestructiveRef={cancelRef}
+        onClose={() => setPapelParaExcluir(null)}
+      >
+        <AlertDialogOverlay />
+        <AlertDialogContent mx={{ base: 4 }}>
+          <AlertDialogHeader fontSize="lg" fontWeight="bold">
+            Excluir papel
+          </AlertDialogHeader>
 
-        <HStack mt={5}>
-          <Input
-            borderColor={"border.default"}
-            borderRadius={"10px"}
-            placeholder={"Nome do novo papel"}
-            w={{ base: "100%", md: "300px" }}
-            bg={"surface.card"}
-            value={novoNome}
-            onChange={(e) => setNovoNome(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") handleCreateRole();
-            }}
-          />
-          <DefaultButton
-            icon={FaPlus}
-            title="Adicionar"
-            w="150px"
-            isLoading={isCreating}
-            onClick={handleCreateRole}
-          />
-        </HStack>
+          <AlertDialogBody>
+            Excluir o papel <b>{papelParaExcluir?.name}</b>? Os usuários que têm
+            esse papel vão perdê-lo.
+          </AlertDialogBody>
 
-        <Stack mt={5}>
-          <Box
-            display={"flex"}
-            flexDir={"row"}
-            bg={"menu_principal"}
-            borderRadius={"5px"}
-            w={"full"}
-            h={"45px"}
+          <AlertDialogFooter gap={3}>
+            <Button ref={cancelRef} onClick={() => setPapelParaExcluir(null)}>
+              Cancelar
+            </Button>
+            <Button
+              colorScheme="red"
+              isLoading={isDeleting}
+              onClick={() => papelParaExcluir && handleDeleteRole(papelParaExcluir)}
+            >
+              Excluir
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <Box w={"full"} overflow="auto" css={ScrollBarcss} pb={6}>
+        <Text
+          mt={"10px"}
+          fontSize={{ base: "2xl", lg: "3xl" }}
+          fontWeight={"bold"}
+          color={"text.primary"}
+        >
+          Papéis
+        </Text>
+
+        {/* Criar papel */}
+        <PainelVidro mt={6}>
+          <RotuloSecao>
+            <label htmlFor="novo-papel">Novo papel</label>
+          </RotuloSecao>
+          <Flex mt={4} gap={3} flexDir={{ base: "column", sm: "row" }}>
+            <Input
+              id="novo-papel"
+              placeholder={"Nome do novo papel"}
+              w={{ base: "100%", sm: "300px" }}
+              value={novoNome}
+              onChange={(e) => setNovoNome(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleCreateRole();
+              }}
+              {...estiloInput}
+            />
+            <BotaoPilula
+              h={"40px"}
+              leftIcon={<Icon as={FaPlus} boxSize={"11px"} />}
+              isLoading={isCreating}
+              isDisabled={!novoNome.trim()}
+              onClick={handleCreateRole}
+            >
+              Adicionar
+            </BotaoPilula>
+          </Flex>
+        </PainelVidro>
+
+        {/* Lista de papéis */}
+        <PainelVidro mt={6}>
+          <RotuloSecao>Papéis cadastrados</RotuloSecao>
+
+          <Grid
+            templateColumns={COLUNAS}
+            gap={4}
+            mt={5}
+            h={"32px"}
             alignItems={"center"}
-            px={"15px"}
+            px={{ base: "12px", md: "15px" }}
+            borderBottom={"1px solid"}
+            borderColor={vidro.hairline}
           >
-            <Text w={"50%"} color={"white"}>
-              Nome
-            </Text>
-            <Text w={"30%"} color={"white"}>
+            <Text {...estiloCabecalho}>Nome</Text>
+            <Text {...estiloCabecalho} display={{ base: "none", md: "block" }}>
               Criado em
             </Text>
-            <Text w={"20%"} color={"white"}>
-              Ações
-            </Text>
-          </Box>
+            <Box />
+          </Grid>
 
-          <Flex
-            w={"full"}
-            flexDir={"column"}
-            gap={3}
-            borderRadius={"5px"}
-            overflowY="auto"
-            sx={{
-              "::-webkit-scrollbar": {
-                display: "none",
-              },
-              scrollbarWidth: "none",
-              msOverflowStyle: "none",
-            }}
-          >
-            {result && result.data.length > 0 ? (
-              result.data.map((role, index) => (
-                <Box
-                  key={role.id}
-                  boxShadow="md"
-                  display="flex"
-                  flexDir="row"
-                  bg={index % 2 === 0 ? "surface.stripe.odd" : "surface.stripe.even"}
-                  borderRadius={"5px"}
-                  w="full"
-                  minH="45px"
-                  alignItems="center"
-                  px="15px"
-                  py={"10px"}
-                >
-                  <Box w="50%">
-                    {editingId === role.id ? (
-                      <Input
-                        autoFocus
-                        size="sm"
-                        bg={"surface.card"}
-                        borderRadius={"5px"}
-                        w={"80%"}
-                        value={editValue}
-                        onChange={(e) => setEditValue(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") handleRenameRole(role);
-                          if (e.key === "Escape") cancelEdit();
-                        }}
-                      />
-                    ) : (
-                      <Text color="text.primary">{role.name}</Text>
-                    )}
-                  </Box>
-                  <Text w="30%" color="text.primary">
-                    {role.created_at
-                      ? new Date(role.created_at).toLocaleDateString("pt-BR")
-                      : "-"}
-                  </Text>
-                  <HStack w="20%">
-                    {editingId === role.id ? (
-                      <>
-                        <Icon
-                          as={FaSave}
-                          cursor={isSaving ? "default" : "pointer"}
-                          opacity={isSaving ? 0.5 : 1}
-                          onClick={() => !isSaving && handleRenameRole(role)}
-                        />
-                        <Icon
-                          as={FaTimes}
-                          cursor={"pointer"}
-                          onClick={cancelEdit}
-                        />
-                      </>
-                    ) : (
-                      <>
-                        <Icon
-                          as={FaPencil}
-                          cursor={"pointer"}
-                          onClick={() => startEdit(role)}
-                        />
-                        <Icon
-                          as={FaTrash}
-                          cursor={"pointer"}
-                          onClick={() => handleDeleteRole(role)}
-                        />
-                      </>
-                    )}
-                  </HStack>
-                </Box>
-              ))
-            ) : isLoading ? (
-              <Center mt={20}>
+          <Stack mt={2} gap={2}>
+            {isLoading ? (
+              <Center py={16}>
                 <Spinner size={"lg"} />
               </Center>
+            ) : result && result.data.length > 0 ? (
+              result.data.map((role) => {
+                const editando = editingId === role.id;
+
+                return (
+                  <Grid
+                    key={role.id}
+                    templateColumns={COLUNAS}
+                    gap={4}
+                    alignItems={"center"}
+                    minH={"52px"}
+                    px={{ base: "12px", md: "15px" }}
+                    py={2}
+                    bg={vidro.rowBg}
+                    borderRadius={"10px"}
+                    transition={"background-color 0.2s ease"}
+                    _hover={{ bg: vidro.rowBgHover }}
+                  >
+                    <HStack gap={3} minW={0}>
+                      <Flex
+                        boxSize={"30px"}
+                        flexShrink={0}
+                        align={"center"}
+                        justify={"center"}
+                        borderRadius={"10px"}
+                        bg={vidro.chipBg}
+                      >
+                        <Icon as={FaShieldAlt} boxSize={"13px"} color={vidro.azul} />
+                      </Flex>
+
+                      {editando ? (
+                        <Input
+                          autoFocus
+                          aria-label={`Novo nome para ${role.name}`}
+                          maxW={"300px"}
+                          value={editValue}
+                          onChange={(e) => setEditValue(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleRenameRole(role);
+                            if (e.key === "Escape") cancelEdit();
+                          }}
+                          {...estiloInput}
+                          h={"34px"}
+                        />
+                      ) : (
+                        <Text
+                          fontWeight={"semibold"}
+                          letterSpacing={"0.04em"}
+                          color={"text.primary"}
+                          noOfLines={1}
+                          title={role.name}
+                        >
+                          {role.name}
+                        </Text>
+                      )}
+                    </HStack>
+
+                    <Text
+                      display={{ base: "none", md: "block" }}
+                      fontSize={"sm"}
+                      color={role.created_at ? "text.primary" : vidro.textoSuave}
+                      fontFamily={"var(--font-geist-mono)"}
+                      sx={{ fontVariantNumeric: "tabular-nums" }}
+                    >
+                      {role.created_at
+                        ? new Date(role.created_at).toLocaleDateString("pt-BR")
+                        : "—"}
+                    </Text>
+
+                    <HStack gap={1} justifyContent={"flex-end"}>
+                      {editando ? (
+                        <>
+                          <IconButton
+                            aria-label={"Salvar nome"}
+                            icon={<Icon as={FaCheck} boxSize={"13px"} />}
+                            isLoading={isSaving}
+                            onClick={() => handleRenameRole(role)}
+                            {...estiloAcao}
+                            color={vidro.entrada}
+                            _hover={{ bg: vidro.entradaBg }}
+                          />
+                          <IconButton
+                            aria-label={"Cancelar edição"}
+                            icon={<Icon as={FaTimes} boxSize={"13px"} />}
+                            onClick={cancelEdit}
+                            {...estiloAcao}
+                            _hover={{ color: vidro.azul, bg: vidro.chipBg }}
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <IconButton
+                            aria-label={`Renomear ${role.name}`}
+                            icon={<Icon as={FaPencil} boxSize={"13px"} />}
+                            onClick={() => startEdit(role)}
+                            {...estiloAcao}
+                            _hover={{ color: vidro.azul, bg: vidro.chipBg }}
+                          />
+                          <IconButton
+                            aria-label={`Excluir ${role.name}`}
+                            icon={<Icon as={FaTrash} boxSize={"12px"} />}
+                            onClick={() => setPapelParaExcluir(role)}
+                            {...estiloAcao}
+                            _hover={{ color: vidro.saida, bg: vidro.saidaBg }}
+                          />
+                        </>
+                      )}
+                    </HStack>
+                  </Grid>
+                );
+              })
             ) : (
-              <Center mt={20}>
-                <Text fontSize={"lg"} fontWeight={"bold"} color={"text.muted"}>
-                  Nenhum papel encontrado!
-                </Text>
-              </Center>
+              <Text py={10} textAlign={"center"} color={vidro.textoSuave}>
+                Nenhum papel ainda. Crie o primeiro no campo acima.
+              </Text>
             )}
-          </Flex>
-        </Stack>
-      </Flex>
+          </Stack>
+        </PainelVidro>
+      </Box>
     </Flex>
   );
 }
