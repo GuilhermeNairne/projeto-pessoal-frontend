@@ -9,12 +9,14 @@ import {
   Stack,
   Text,
   useBreakpointValue,
+  useColorModeValue,
 } from "@chakra-ui/react";
 import { useState } from "react";
 import { useQuery } from "react-query";
 import { VictoryPie, VictoryTheme } from "victory";
 import { FiltroMes } from "./filtro-mes";
 import { MovimentosCategoria } from "./movimentos-categoria";
+import { useGlassStyles } from "./glass";
 
 type Props = {
   painelSelecionado: number;
@@ -31,14 +33,23 @@ export function GraficoGastosMes({
   ...props
 }: Props) {
   const { expensesGraphics } = usePanels();
+  const vidro = useGlassStyles();
+  // Anel em volta da bolinha para cores escuras não sumirem no fundo
+  const anelCor = useColorModeValue(
+    "rgba(15, 23, 42, 0.10)",
+    "rgba(255, 255, 255, 0.16)",
+  );
   const [anoInterno, setAnoInterno] = useState(new Date().getFullYear());
   const [mesInterno, setMesInterno] = useState(new Date().getMonth() + 1);
   const filtroExterno =
     props.mesAtual !== undefined && props.anoAtual !== undefined;
   const mesAtual = props.mesAtual ?? mesInterno;
   const anoAtual = props.anoAtual ?? anoInterno;
-  const pieSize = useBreakpointValue({ base: 260, md: 350 }) ?? 350;
-  const pieInnerRadius = useBreakpointValue({ base: 50, md: 80 }) ?? 80;
+  // Sem rótulos fora da rosca, a margem só precisa caber a fatia em destaque
+  const pieSize = useBreakpointValue({ base: 240, md: 300 }) ?? 300;
+  const pieRaio = pieSize / 2 - 12;
+  const pieInnerRadius = Math.round(pieRaio * 0.72);
+  const pieRaioDestaque = pieRaio + 7;
 
   // A seleção fica guardada junto com o painel/mês em que foi feita, assim
   // ela some sozinha quando o usuário troca de painel ou de mês
@@ -60,13 +71,13 @@ export function GraficoGastosMes({
       expensesGraphics(painelSelecionado ?? 0, mesAtual, anoAtual),
   });
 
-  // Só habilita quando a API devolve o id das categorias (evita selecionar a
-  // categoria errada caso o front seja publicado antes do back-end)
+  // Destaque e seleção só funcionam quando a API devolve o id das categorias
+  // (evita destacar a categoria errada caso o front seja publicado antes do back-end)
+  const permiteDestaque = !!expensesGraphicsData?.categories.every(
+    (categoria) => typeof categoria.id === "number",
+  );
   const mostrarMovimentosCategoria =
-    mostrarMovimentosCategoriaProp &&
-    !!expensesGraphicsData?.categories.every(
-      (categoria) => typeof categoria.id === "number",
-    );
+    mostrarMovimentosCategoriaProp && permiteDestaque;
 
   const categoriaSelecionada =
     mostrarMovimentosCategoria && selecao?.contexto === contextoAtual
@@ -93,9 +104,38 @@ export function GraficoGastosMes({
       : 0.35;
   }
 
+  const totalGasto = expensesGraphicsData?.total_expenses ?? 0;
+  const categoriaEmFoco =
+    categoriaDestacadaId === undefined
+      ? undefined
+      : expensesGraphicsData?.categories.find(
+          (categoria) => categoria.id === categoriaDestacadaId,
+        );
+
+  function percentualDe(valor: number) {
+    return totalGasto > 0 ? (valor / totalGasto) * 100 : 0;
+  }
+
+  function formatarPercentual(percentual: number) {
+    return percentual > 0 && percentual < 1
+      ? "<1%"
+      : `${Math.round(percentual)}%`;
+  }
+
+  const numeros = {
+    fontFamily: "var(--font-geist-mono)",
+    sx: { fontVariantNumeric: "tabular-nums" },
+  };
+
   return (
     <Box>
-      <Text fontSize={"lg"} fontWeight={"bold"}>
+      <Text
+        fontSize={"xs"}
+        fontWeight={"bold"}
+        letterSpacing={"0.18em"}
+        textTransform={"uppercase"}
+        color={vidro.azul}
+      >
         Gráfico de gastos do mês
       </Text>
 
@@ -112,7 +152,7 @@ export function GraficoGastosMes({
       )}
 
       {expensesGraphicsData?.total_expenses === 0 ? (
-        <Text mt={10} fontWeight={`bold`}>
+        <Text mt={10} color={vidro.textoSuave}>
           Nenhum movimento registrado nesse mês
         </Text>
       ) : (
@@ -132,19 +172,23 @@ export function GraficoGastosMes({
                 <VictoryPie
                   width={pieSize}
                   height={pieSize}
-                  padding={{ top: 30, bottom: 30, left: 50, right: 50 }}
+                  padding={12}
+                  radius={({ datum }) =>
+                    categoriaDestacadaId !== undefined &&
+                    datum.id === categoriaDestacadaId
+                      ? pieRaioDestaque
+                      : pieRaio
+                  }
                   innerRadius={pieInnerRadius}
-                  padAngle={2}
+                  cornerRadius={4}
+                  padAngle={1.5}
                   startAngle={90}
-                  labels={({ datum }) => `R$ ${formatarValorBR(datum.y)}`}
                   endAngle={450}
+                  labels={() => ""}
                   theme={VictoryTheme.clean}
                   style={{
                     parent: {
-                      backgroundColor: "var(--chakra-colors-surface-card)",
-                    },
-                    labels: {
-                      fontWeight: "bold",
+                      backgroundColor: "transparent",
                     },
                     data: {
                       fill: ({ datum }) => datum.color,
@@ -156,7 +200,7 @@ export function GraficoGastosMes({
                     },
                   }}
                   events={
-                    mostrarMovimentosCategoria
+                    permiteDestaque
                       ? [
                           {
                             target: "data",
@@ -186,15 +230,41 @@ export function GraficoGastosMes({
                   top={"50%"}
                   left={"50%"}
                   transform={"translate(-50%, -50%)"}
-                  gap={0}
+                  w={`${pieInnerRadius * 2 - 24}px`}
+                  gap={0.5}
                   align={"center"}
+                  textAlign={"center"}
                   pointerEvents={"none"}
+                  aria-live={"polite"}
                 >
-                  <Text fontSize={"sm"} color={"text.muted"}>
-                    Total gasto
+                  <Text
+                    fontSize={"2xs"}
+                    fontWeight={"bold"}
+                    letterSpacing={"0.16em"}
+                    textTransform={"uppercase"}
+                    color={categoriaEmFoco ? "text.primary" : vidro.textoSuave}
+                    noOfLines={1}
+                    maxW={"100%"}
+                  >
+                    {categoriaEmFoco ? categoriaEmFoco.x : "Total gasto"}
                   </Text>
-                  <Text fontSize={"lg"} fontWeight={"bold"}>
-                    R$ {formatarValorBR(expensesGraphicsData?.total_expenses)}
+                  <Text
+                    fontSize={{ base: "md", md: "xl" }}
+                    fontWeight={"semibold"}
+                    color={"text.primary"}
+                    whiteSpace={"nowrap"}
+                    {...numeros}
+                  >
+                    R$ {formatarValorBR(categoriaEmFoco?.y ?? totalGasto)}
+                  </Text>
+                  <Text
+                    fontSize={"xs"}
+                    color={vidro.textoSuave}
+                    visibility={categoriaEmFoco ? "visible" : "hidden"}
+                    {...numeros}
+                  >
+                    {formatarPercentual(percentualDe(categoriaEmFoco?.y ?? 0))}{" "}
+                    do total
                   </Text>
                 </Stack>
               </Stack>
@@ -202,11 +272,12 @@ export function GraficoGastosMes({
               <Stack
                 mt={{ base: 5, md: "20px" }}
                 ml={{ base: 0, md: 10 }}
-                maxH={"200px"}
+                gap={1.5}
+                maxH={"260px"}
                 overflowY={"auto"}
                 overflowX="hidden"
-                w={{ base: "100%", md: "250px" }}
-                maxW={{ base: `${pieSize}px`, md: "250px" }}
+                w={{ base: "100%", md: "280px" }}
+                maxW={{ base: `${pieSize}px`, md: "280px" }}
                 flexShrink={0}
                 sx={{
                   "::-webkit-scrollbar": {
@@ -217,52 +288,118 @@ export function GraficoGastosMes({
                 }}
               >
                 {expensesGraphicsData?.categories
-                  ? expensesGraphicsData.categories.map((item) => (
-                      <HStack
-                        key={item.id ?? item.x}
-                        w={"100%"}
-                        cursor={
-                          mostrarMovimentosCategoria ? "pointer" : "default"
-                        }
-                        opacity={
-                          mostrarMovimentosCategoria
-                            ? opacidadeCategoria(item.id)
-                            : 1
-                        }
-                        transition={"opacity 0.2s"}
-                        onClick={() => alternarCategoria(item)}
-                        onMouseEnter={
-                          mostrarMovimentosCategoria
-                            ? () => setCategoriaHoverId(item.id)
-                            : undefined
-                        }
-                        onMouseLeave={
-                          mostrarMovimentosCategoria
-                            ? () => setCategoriaHoverId(null)
-                            : undefined
-                        }
-                      >
+                  ? expensesGraphicsData.categories.map((item) => {
+                      const percentual = percentualDe(item.y);
+                      const selecionada = categoriaSelecionada?.id === item.id;
+
+                      return (
                         <Box
+                          key={item.id ?? item.x}
+                          as={mostrarMovimentosCategoria ? "button" : "div"}
+                          aria-pressed={
+                            mostrarMovimentosCategoria ? selecionada : undefined
+                          }
+                          display={"block"}
+                          w={"100%"}
                           flexShrink={0}
-                          borderRadius="5px"
-                          w="20px"
-                          h="20px"
-                          bg={item.color}
-                        />
-                        <Text
-                          flex={1}
-                          minW={0}
-                          overflow={"hidden"}
-                          textOverflow={"ellipsis"}
-                          whiteSpace={"nowrap"}
-                          title={item.x}
-                          fontSize="lg"
-                          fontWeight="bold"
+                          textAlign={"left"}
+                          px={"10px"}
+                          py={"8px"}
+                          borderRadius={"10px"}
+                          border={"1px solid"}
+                          borderColor={selecionada ? vidro.border : "transparent"}
+                          bg={selecionada ? vidro.rowBgHover : vidro.rowBg}
+                          cursor={
+                            mostrarMovimentosCategoria ? "pointer" : "default"
+                          }
+                          opacity={
+                            permiteDestaque ? opacidadeCategoria(item.id) : 1
+                          }
+                          transition={
+                            "opacity 0.2s, background-color 0.2s ease"
+                          }
+                          _hover={
+                            permiteDestaque
+                              ? { bg: vidro.rowBgHover }
+                              : undefined
+                          }
+                          _focusVisible={{
+                            outline: "2px solid",
+                            outlineColor: vidro.azul,
+                            outlineOffset: "2px",
+                          }}
+                          onClick={() => alternarCategoria(item)}
+                          onMouseEnter={
+                            permiteDestaque
+                              ? () => setCategoriaHoverId(item.id)
+                              : undefined
+                          }
+                          onMouseLeave={
+                            permiteDestaque
+                              ? () => setCategoriaHoverId(null)
+                              : undefined
+                          }
                         >
-                          {item.x}
-                        </Text>
-                      </HStack>
-                    ))
+                          <HStack gap={2.5}>
+                            <Box
+                              flexShrink={0}
+                              boxSize={"10px"}
+                              borderRadius={"full"}
+                              bg={item.color}
+                              boxShadow={`0 0 0 2px ${anelCor}`}
+                            />
+                            <Text
+                              flex={1}
+                              minW={0}
+                              overflow={"hidden"}
+                              textOverflow={"ellipsis"}
+                              whiteSpace={"nowrap"}
+                              title={item.x}
+                              fontSize={"md"}
+                              fontWeight={"medium"}
+                              color={"text.primary"}
+                            >
+                              {item.x}
+                            </Text>
+                            <Text
+                              flexShrink={0}
+                              fontSize={"sm"}
+                              color={"text.primary"}
+                              whiteSpace={"nowrap"}
+                              {...numeros}
+                            >
+                              R$ {formatarValorBR(item.y)}
+                            </Text>
+                          </HStack>
+                          <HStack mt={"6px"} ml={"20px"} gap={2}>
+                            <Box
+                              flex={1}
+                              h={"3px"}
+                              borderRadius={"full"}
+                              bg={vidro.hairline}
+                              overflow={"hidden"}
+                            >
+                              <Box
+                                h={"100%"}
+                                w={`${percentual}%`}
+                                borderRadius={"full"}
+                                bg={item.color}
+                              />
+                            </Box>
+                            <Text
+                              flexShrink={0}
+                              minW={"32px"}
+                              textAlign={"right"}
+                              fontSize={"xs"}
+                              color={vidro.textoSuave}
+                              {...numeros}
+                            >
+                              {formatarPercentual(percentual)}
+                            </Text>
+                          </HStack>
+                        </Box>
+                      );
+                    })
                   : null}
               </Stack>
 
@@ -284,7 +421,7 @@ export function GraficoGastosMes({
                       onClose={() => setSelecao(null)}
                     />
                   ) : (
-                    <Text color={"text.muted"} fontSize={"sm"}>
+                    <Text color={vidro.textoSuave} fontSize={"sm"}>
                       Clique em uma categoria para ver as movimentações do
                       mês.
                     </Text>

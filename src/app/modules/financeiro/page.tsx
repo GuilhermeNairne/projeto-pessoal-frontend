@@ -23,15 +23,16 @@ import {
 
 import {
   Box,
-  Center,
+  Button,
   Flex,
   HStack,
   Icon,
+  IconButton,
   Link,
-  Spinner,
   Text,
   useBreakpointValue,
 } from "@chakra-ui/react";
+import { GLASS_BLUR, useGlassStyles } from "@/componnents/financial/glass";
 import { ScrollBarcss } from "@/utils/scroll-bar-css";
 import { MenuMobile } from "@/componnents/menu-mobile";
 import { GraficoGastosMes } from "@/componnents/financial/grafico-gastos-mes";
@@ -41,6 +42,7 @@ export default function Financeiro() {
   const { user } = useAuthContext();
   const { listPanels } = usePanels();
   const isMobile = useBreakpointValue({ base: true, lg: false });
+  const vidro = useGlassStyles();
   const [activeModal, setActiveModal] = useState<ModalType>(null);
   const [editPanelValues, setEditPanelValues] = useState<EditPanelType>();
   const [openTransactionModal, setOpenTransactionModal] = useState<{
@@ -137,20 +139,37 @@ export default function Financeiro() {
             key={index}
             display={"flex"}
             flexDir={"column"}
-            bg={"surface.card"}
-            boxShadow={"md"}
+            bg={vidro.bg}
+            border={"1px solid"}
+            borderColor={vidro.border}
+            boxShadow={vidro.shadow}
+            backdropFilter={GLASS_BLUR}
+            sx={{ WebkitBackdropFilter: GLASS_BLUR }}
             mt={"50px"}
-            p={"20px"}
-            borderRadius={"8px"}
+            p={{ base: "18px", lg: "28px" }}
+            borderRadius={"20px"}
           >
-            <HStack display={"flex"} justifyContent={"space-between"}>
-              <HStack gap={5}>
-                <Text fontSize={"3xl"} fontWeight={"bold"}>
+            <HStack justifyContent={"space-between"} gap={3}>
+              <HStack gap={3} minW={0}>
+                <Text
+                  fontSize={{ base: "2xl", lg: "3xl" }}
+                  fontWeight={"bold"}
+                  color={"text.primary"}
+                  noOfLines={1}
+                >
                   {panel.name}
                 </Text>
-                <Icon
-                  as={FaPencil}
-                  boxSize={5}
+                <IconButton
+                  aria-label={`Editar ${panel.name}`}
+                  icon={<Icon as={FaPencil} boxSize={"13px"} />}
+                  size={"sm"}
+                  minW={"32px"}
+                  h={"32px"}
+                  borderRadius={"10px"}
+                  bg={vidro.chipBg}
+                  color={vidro.azul}
+                  _hover={{ bg: vidro.chipBgHover }}
+                  _active={{ bg: vidro.chipBgHover }}
                   onClick={() =>
                     handleEditPanel({
                       panel: panel.name,
@@ -160,7 +179,8 @@ export default function Financeiro() {
                   }
                 />
               </HStack>
-              <Link
+              <Button
+                aria-label={"Registrar movimento"}
                 onClick={() =>
                   setOpenTransactionModal({
                     open: true,
@@ -169,21 +189,24 @@ export default function Financeiro() {
                     categories: panel.categories ?? [],
                   })
                 }
+                flexShrink={0}
+                h={"38px"}
+                minW={"38px"}
+                px={{ base: 0, lg: 4 }}
+                gap={2}
+                borderRadius={"full"}
+                border={"1px solid"}
+                borderColor={vidro.border}
+                bg={vidro.chipBg}
+                color={vidro.azul}
+                fontSize={"sm"}
+                fontWeight={"semibold"}
+                _hover={{ bg: vidro.chipBgHover, borderColor: vidro.borderHover }}
+                _active={{ bg: vidro.chipBgHover }}
               >
-                {isMobile ? (
-                  <Icon as={GrTransaction} boxSize={"5"} color={"green"} />
-                ) : (
-                  <Box
-                    display={"flex"}
-                    flexDir={"row"}
-                    alignItems={"center"}
-                    gap={3}
-                  >
-                    <Text fontSize={"lg"}>Registrar movimento</Text>
-                    <Icon as={GrTransaction} boxSize={"5"} color={"green"} />
-                  </Box>
-                )}
-              </Link>
+                <Icon as={GrTransaction} boxSize={4} />
+                {isMobile ? null : <Text as="span">Registrar movimento</Text>}
+              </Button>
             </HStack>
 
             <ComponenteMovimentos
@@ -196,9 +219,15 @@ export default function Financeiro() {
               }
             />
 
+            <Box
+              h={"1px"}
+              bg={vidro.hairline}
+              mt={{ base: "28px", lg: "40px" }}
+              mb={{ base: "20px", lg: "28px" }}
+            />
+
             <Flex
               w={"100%"}
-              mt={{ base: "30px", lg: "60px" }}
               flexDir={{ base: "column", lg: "row" }}
               gap={{ base: 6, lg: 5 }}
               justifyContent={"space-between"}
@@ -206,20 +235,22 @@ export default function Financeiro() {
             >
               <GraficoGastosMes painelSelecionado={panel.id ?? 0} />
 
-              <Link
+              <Button
+                variant={"link"}
                 order={{ base: -1, lg: 0 }}
                 alignSelf={"flex-start"}
+                color={vidro.azul}
+                fontWeight={"semibold"}
+                fontSize={{ base: "sm", lg: "md" }}
+                rightIcon={<Icon as={FaTags} boxSize={4} />}
                 onClick={() =>
                   router.push(
                     `/modules/financeiro/categorias?id_panel=${panel.id}`,
                   )
                 }
               >
-                <HStack>
-                  <Text fontSize={"lg"}>Gerenciar categorias</Text>
-                  <Icon as={FaTags} boxSize={"5"} />
-                </HStack>
-              </Link>
+                Gerenciar categorias
+              </Button>
             </Flex>
           </Box>
         ))}

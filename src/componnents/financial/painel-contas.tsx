@@ -13,6 +13,7 @@ import {
 } from "@chakra-ui/react";
 import { IconType } from "react-icons";
 import { PiPiggyBankFill, PiWalletFill } from "react-icons/pi";
+import { GLASS_BLUR, useGlassStyles } from "./glass";
 
 type Props = {
   paineis: PanelsType[];
@@ -27,31 +28,7 @@ type GlassCardProps = {
 };
 
 function GlassCard({ label, valor, icon, destaque = false }: GlassCardProps) {
-  const vidroBg = useColorModeValue(
-    "linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(222, 232, 255, 0.5) 100%)",
-    "rgba(255, 255, 255, 0.04)",
-  );
-  const vidroBorda = useColorModeValue(
-    "rgba(47, 91, 211, 0.16)",
-    "rgba(255, 255, 255, 0.08)",
-  );
-  const vidroBordaHover = useColorModeValue(
-    "rgba(47, 91, 211, 0.32)",
-    "rgba(255, 255, 255, 0.18)",
-  );
-  const reflexo = useColorModeValue(
-    "inset 0 1px 0 rgba(255, 255, 255, 0.9)",
-    "inset 0 1px 0 rgba(255, 255, 255, 0.08)",
-  );
-  const sombra = useColorModeValue(
-    "0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 16px -8px rgba(15, 23, 42, 0.14)",
-    "0 12px 32px -16px rgba(0, 0, 0, 0.6)",
-  );
-  const chipBg = useColorModeValue(
-    "rgba(47, 91, 211, 0.10)",
-    "rgba(96, 140, 255, 0.16)",
-  );
-  const azul = useColorModeValue("#2F5BD3", "#8FB2FF");
+  const vidro = useGlassStyles();
   const ambarVidro = useColorModeValue(
     "linear-gradient(135deg, rgba(255, 250, 240, 0.78) 0%, rgba(255, 214, 150, 0.45) 100%)",
     "rgba(245, 166, 35, 0.07)",
@@ -76,13 +53,13 @@ function GlassCard({ label, valor, icon, destaque = false }: GlassCardProps) {
       h="130px"
       p="18px"
       borderRadius="16px"
-      bg={destaque ? ambarVidro : vidroBg}
+      bg={destaque ? ambarVidro : vidro.bg}
       border="1px solid"
-      borderColor={destaque ? ambarBorda : vidroBorda}
-      boxShadow={`${reflexo}, ${sombra}`}
-      backdropFilter="blur(16px) saturate(140%)"
+      borderColor={destaque ? ambarBorda : vidro.border}
+      boxShadow={vidro.shadow}
+      backdropFilter={GLASS_BLUR}
       sx={{
-        WebkitBackdropFilter: "blur(16px) saturate(140%)",
+        WebkitBackdropFilter: GLASS_BLUR,
         transition: "transform 0.2s ease, border-color 0.2s ease",
         "@media (prefers-reduced-motion: reduce)": {
           transition: "none",
@@ -91,7 +68,7 @@ function GlassCard({ label, valor, icon, destaque = false }: GlassCardProps) {
       }}
       _hover={{
         transform: "translateY(-2px)",
-        borderColor: destaque ? ambarBordaHover : vidroBordaHover,
+        borderColor: destaque ? ambarBordaHover : vidro.borderHover,
       }}
     >
       <HStack gap={3}>
@@ -100,13 +77,13 @@ function GlassCard({ label, valor, icon, destaque = false }: GlassCardProps) {
           justify="center"
           boxSize="32px"
           borderRadius="10px"
-          bg={destaque ? "rgba(245, 166, 35, 0.14)" : chipBg}
+          bg={destaque ? "rgba(245, 166, 35, 0.14)" : vidro.chipBg}
           flexShrink={0}
         >
           <Icon
             as={icon}
             boxSize="18px"
-            color={destaque ? "accent.text" : azul}
+            color={destaque ? "accent.text" : vidro.azul}
           />
         </Flex>
         <Text
@@ -114,7 +91,7 @@ function GlassCard({ label, valor, icon, destaque = false }: GlassCardProps) {
           fontWeight="bold"
           letterSpacing="0.18em"
           textTransform="uppercase"
-          color={destaque ? "accent.text" : azul}
+          color={destaque ? "accent.text" : vidro.azul}
           noOfLines={1}
         >
           {label}
