@@ -1,6 +1,6 @@
 import { IconType } from "react-icons";
 import { MdOutlineAttachMoney } from "react-icons/md";
-import { FaBook, FaBell, FaUserShield } from "react-icons/fa";
+import { FaBook, FaBell, FaLightbulb, FaUserShield } from "react-icons/fa";
 import { ModuleKey } from "@/config/module-access";
 
 export const modulesNav: {
@@ -10,6 +10,8 @@ export const modulesNav: {
   iconSize?: number;
   moduleKey: ModuleKey;
   rota: string;
+  // Card que o admin vê na home no lugar deste (ex.: gerenciar em vez de usar)
+  versaoAdmin?: { nome: string; descricao: string; rota: string };
 }[] = [
   {
     nome: "Financeiro",
@@ -32,6 +34,18 @@ export const modulesNav: {
     icon: FaBell,
     moduleKey: "notificacoes",
     rota: "modules/notificacoes",
+  },
+  {
+    nome: "Melhorias",
+    descricao: "Sugira melhorias para o painel",
+    icon: FaLightbulb,
+    moduleKey: "melhorias",
+    rota: "modules/melhorias",
+    versaoAdmin: {
+      nome: "Chamados",
+      descricao: "Melhorias sugeridas pelos usuários",
+      rota: "modules/admin/chamados",
+    },
   },
   {
     nome: "Admin",

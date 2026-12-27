@@ -18,7 +18,12 @@ import { useTarefas } from "@/hooks/useTarefas";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useAdmin } from "@/hooks/useAdmin";
 import { formatarValorBR } from "@/utils/convert-to-real";
-import { ModuleKey, hasModuleAccess } from "@/config/module-access";
+import { useTickets } from "@/hooks/useTickets";
+import {
+  MODULOS_LIVRES,
+  ModuleKey,
+  hasModuleAccess,
+} from "@/config/module-access";
 import { modulesNav } from "@/config/modules-nav";
 import {
   Box,
@@ -81,8 +86,15 @@ export default function Home() {
     .replace(/\./g, "")
     .toUpperCase();
 
-  const modulosDisponiveis = modulesNav.filter((item) =>
-    hasModuleAccess(user, item.moduleKey),
+  const isAdmin = hasModuleAccess(user, "admin");
+  const modulosDisponiveis = modulesNav
+    .filter((item) => hasModuleAccess(user, item.moduleKey))
+    .map((item) =>
+      isAdmin && item.versaoAdmin ? { ...item, ...item.versaoAdmin } : item,
+    );
+  // Módulos livres (ex.: Melhorias) não contam como permissão concedida
+  const semPermissoes = !modulosDisponiveis.some(
+    (item) => !MODULOS_LIVRES.includes(item.moduleKey),
   );
 
   const { listPanels } = usePanels();
@@ -124,6 +136,30 @@ export default function Home() {
     queryKey: ["home-admin-users", user?.id],
     queryFn: () => listUsers(),
     enabled: !!user?.id && hasModuleAccess(user, "admin"),
+  });
+
+  // Admin: chamados pendentes de todos (abertos + em andamento);
+  // usuário: os próprios chamados. O total vem da paginação.
+  const { listMyTickets, listAllTickets } = useTickets();
+  const { data: totalChamados, isLoading: isLoadingChamados } = useQuery({
+    queryKey: ["tickets", "home", user?.id, isAdmin],
+    queryFn: async () => {
+      if (!isAdmin) {
+        const result = await listMyTickets({}, 1);
+        return result.data.pagination.total;
+      }
+
+      const pendentes = await Promise.all(
+        (["ABERTO", "EM_ANDAMENTO"] as const).map((status) =>
+          listAllTickets({ status }, 1),
+        ),
+      );
+      return pendentes.reduce(
+        (total, result) => total + result.data.pagination.total,
+        0,
+      );
+    },
+    enabled: !!user?.id,
   });
 
 
@@ -168,6 +204,16 @@ export default function Home() {
           loading: isLoadingNotificacoes,
           valor: String(total),
           unidade: plural(total, "cadastrada", "cadastradas"),
+        };
+      }
+      case "melhorias": {
+        const total = totalChamados ?? 0;
+        return {
+          loading: isLoadingChamados,
+          valor: String(total),
+          unidade: isAdmin
+            ? plural(total, "pendente", "pendentes")
+            : plural(total, "chamado", "chamados"),
         };
       }
       case "admin": {
@@ -286,7 +332,7 @@ export default function Home() {
 
           <Box h={"1px"} bg={vidro.hairline} mt={"24px"} mb={"28px"} />
 
-          {modulosDisponiveis.length === 0 ? (
+          {semPermissoes && (
             <Flex
               flexDir={"column"}
               alignItems={"center"}
@@ -320,9 +366,13 @@ export default function Home() {
                 Peça a um administrador para liberar seus módulos.
               </Text>
             </Flex>
-          ) : (
+          )}
+
+          {modulosDisponiveis.length > 0 && (
             <>
-              <RotuloSecao mb={"12px"}>Sistemas disponíveis</RotuloSecao>
+              <RotuloSecao mt={semPermissoes ? "28px" : 0} mb={"12px"}>
+                Sistemas disponíveis
+              </RotuloSecao>
 
               <Flex flexDir={"column"} gap={2.5}>
                 {modulosDisponiveis.map((item, index) => {

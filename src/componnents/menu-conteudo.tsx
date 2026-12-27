@@ -4,6 +4,7 @@ import {
   FaBell,
   FaBook,
   FaHome,
+  FaLightbulb,
   FaMoon,
   FaSignOutAlt,
   FaUserCircle,
@@ -28,7 +29,7 @@ import {
   useColorMode,
 } from "@chakra-ui/react";
 import { useAuthContext } from "@/contexts/AuthContext";
-import { ModuleKey, hasModuleAccess } from "@/config/module-access";
+import { ModuleKey, showModule } from "@/config/module-access";
 import { useGlassStyles } from "./glass";
 
 const defaultPicture =
@@ -71,6 +72,13 @@ const menuOpcoes: {
     opcoes: [{ pagina: "Notificações", rota: "/modules/notificacoes" }],
   },
   {
+    nome: "Melhorias",
+    icon: FaLightbulb,
+    moduleKey: "melhorias",
+    prefixo: "/modules/melhorias",
+    opcoes: [{ pagina: "Meus chamados", rota: "/modules/melhorias" }],
+  },
+  {
     nome: "Admin",
     icon: FaUserShield,
     moduleKey: "admin",
@@ -78,6 +86,7 @@ const menuOpcoes: {
     opcoes: [
       { pagina: "Usuários", rota: "/modules/admin/usuarios" },
       { pagina: "Papéis", rota: "/modules/admin/papeis" },
+      { pagina: "Chamados", rota: "/modules/admin/chamados" },
     ],
   },
 ];
@@ -95,7 +104,7 @@ export function MenuConteudo({ onNavigate }: Props) {
   const vidro = useGlassStyles();
 
   const opcoesMenu = menuOpcoes.filter((item) =>
-    hasModuleAccess(user, item.moduleKey),
+    showModule(user, item.moduleKey),
   );
   const grupoAtivo = opcoesMenu.findIndex(
     (item) => pathname === item.prefixo || pathname.startsWith(`${item.prefixo}/`),
