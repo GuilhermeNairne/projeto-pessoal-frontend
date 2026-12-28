@@ -71,12 +71,13 @@ export default function CategoriasFinanceiro() {
     router.replace(`/modules/financeiro/categorias?id_panel=${id}`);
   }
 
-  async function handleDelete() {
-    if (!categoriaParaExcluir || isDeleting) return;
+  // Exclui direto: chamada pelo botão de segurar (modal) ou pelo diálogo (lista)
+  async function handleDelete(categoria: CategoriesType) {
+    if (isDeleting) return;
 
     try {
       setIsDeleting(true);
-      await deleteCategory(categoriaParaExcluir.id);
+      await deleteCategory(categoria.id);
 
       setCategoriaParaExcluir(null);
       refetch();
@@ -119,7 +120,7 @@ export default function CategoriasFinanceiro() {
         isOpen={isOpen}
         onClose={onClose}
         reload={refetch}
-        onDelete={setCategoriaParaExcluir}
+        onDelete={handleDelete}
         panel_id={Number(id_panel)}
         categoria={categoriaSelecionada}
       />
@@ -128,7 +129,9 @@ export default function CategoriasFinanceiro() {
         categoria={categoriaParaExcluir}
         isLoading={isDeleting}
         onClose={() => setCategoriaParaExcluir(null)}
-        onConfirm={handleDelete}
+        onConfirm={() =>
+          categoriaParaExcluir && handleDelete(categoriaParaExcluir)
+        }
       />
 
       <Box w={"full"} overflow="auto" css={ScrollBarcss}>

@@ -17,7 +17,7 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import { DefaultInput } from "../default-input";
-import { BotaoExcluir, BotaoPilula, RotuloCampo } from "../glass-ui";
+import { BotaoPilula, BotaoSegurar, RotuloCampo } from "../glass-ui";
 import { useCategoies } from "@/hooks/useCategories";
 import { CategoriesType } from "@/types/financial-types";
 
@@ -140,16 +140,16 @@ export function ModalCategoria({
         </ModalBody>
         <ModalFooter gap={3} mt={4} justifyContent={"space-between"}>
           {isEditing ? (
-            <BotaoExcluir
+            <BotaoSegurar
               leftIcon={<Icon as={FaTrash} boxSize={"12px"} />}
-              isDisabled={isLoading}
-              onClick={() => {
+              isLoading={isLoading}
+              onConfirm={() => {
                 onClose();
                 onDelete(categoria);
               }}
             >
               Excluir
-            </BotaoExcluir>
+            </BotaoSegurar>
           ) : (
             <Box />
           )}

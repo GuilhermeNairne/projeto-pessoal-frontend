@@ -14,7 +14,6 @@ import {
   SimpleGrid,
   Stack,
   Text,
-  useDisclosure,
   useToast,
 } from "@chakra-ui/react";
 import { FaSave, FaTrash } from "react-icons/fa";
@@ -28,9 +27,8 @@ import { useAuthContext } from "@/contexts/AuthContext";
 import { useState } from "react";
 import { useGlassStyles } from "../glass";
 import {
-  BotaoExcluir,
+  BotaoSegurar,
   BotaoPilula,
-  DialogoExcluir,
   RotuloCampo,
   useEstiloCampo,
 } from "../glass-ui";
@@ -57,7 +55,6 @@ export function TarefaModal({ isOpen, onClose, tarefa, reload }: Props) {
   const toast = useToast();
   const vidro = useGlassStyles();
   const estiloCampo = useEstiloCampo();
-  const confirmacao = useDisclosure();
   const hoje = brToIso(new Date().toLocaleDateString("pt-BR"));
   const { user } = useAuthContext();
   const tempoMinutos = tarefa?.tempo ?? 0;
@@ -162,8 +159,6 @@ export function TarefaModal({ isOpen, onClose, tarefa, reload }: Props) {
         title: "Tarefa deletada com sucesso!",
       });
 
-      confirmacao.onClose();
-
       onClose();
       reload();
       resetForm();
@@ -174,7 +169,6 @@ export function TarefaModal({ isOpen, onClose, tarefa, reload }: Props) {
         status: "error",
         title: "Erro ao deletar tarefa!",
       });
-      confirmacao.onClose();
     } finally {
       setIsLoading(false);
     }
@@ -210,7 +204,12 @@ export function TarefaModal({ isOpen, onClose, tarefa, reload }: Props) {
 
   return (
     <>
-      <Modal isOpen={isOpen} onClose={onClose} size="xl" scrollBehavior="inside">
+      <Modal
+        isOpen={isOpen}
+        onClose={onClose}
+        size="xl"
+        scrollBehavior="inside"
+      >
         <ModalOverlay />
         <ModalContent mx={{ base: 4 }}>
           <ModalHeader>
@@ -291,11 +290,17 @@ export function TarefaModal({ isOpen, onClose, tarefa, reload }: Props) {
               >
                 <Checkbox
                   isChecked={values.enviarAviso}
-                  onChange={(e) => setFieldValue("enviarAviso", e.target.checked)}
+                  onChange={(e) =>
+                    setFieldValue("enviarAviso", e.target.checked)
+                  }
                   colorScheme="blue"
                   alignItems={"flex-start"}
                 >
-                  <Text fontSize={"sm"} fontWeight={"semibold"} color={"text.primary"}>
+                  <Text
+                    fontSize={"sm"}
+                    fontWeight={"semibold"}
+                    color={"text.primary"}
+                  >
                     Enviar aviso
                   </Text>
                   <Text fontSize={"sm"} color={vidro.textoSuave}>
@@ -305,7 +310,11 @@ export function TarefaModal({ isOpen, onClose, tarefa, reload }: Props) {
                 </Checkbox>
 
                 {values.enviarAviso && (
-                  <Box mt={4} maxW={{ base: "100%", sm: "50%" }} pr={{ sm: 2.5 }}>
+                  <Box
+                    mt={4}
+                    maxW={{ base: "100%", sm: "50%" }}
+                    pr={{ sm: 2.5 }}
+                  >
                     <DefaultInput
                       title="Data do aviso"
                       placeholder="Informe a data do aviso"
@@ -343,13 +352,13 @@ export function TarefaModal({ isOpen, onClose, tarefa, reload }: Props) {
 
           <ModalFooter gap={3} mt={4} justifyContent={"space-between"}>
             {tarefa?.id ? (
-              <BotaoExcluir
+              <BotaoSegurar
                 leftIcon={<Icon as={FaTrash} boxSize={"12px"} />}
-                isDisabled={isLoading}
-                onClick={confirmacao.onOpen}
+                isLoading={isLoading}
+                onConfirm={handleDeleteTarafe}
               >
                 Excluir
-              </BotaoExcluir>
+              </BotaoSegurar>
             ) : (
               <Box />
             )}
@@ -366,17 +375,6 @@ export function TarefaModal({ isOpen, onClose, tarefa, reload }: Props) {
           </ModalFooter>
         </ModalContent>
       </Modal>
-
-      <DialogoExcluir
-        titulo={"Excluir tarefa"}
-        isOpen={confirmacao.isOpen}
-        onClose={confirmacao.onClose}
-        onConfirm={() => handleDeleteTarafe()}
-        isLoading={isLoading}
-      >
-        Excluir a tarefa <b>{tarefa?.nome}</b>? Esta ação não pode ser
-        desfeita.
-      </DialogoExcluir>
     </>
   );
 }

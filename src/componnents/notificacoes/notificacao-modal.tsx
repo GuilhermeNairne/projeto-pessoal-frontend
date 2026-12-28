@@ -15,7 +15,6 @@ import {
   Stack,
   Text,
   Textarea,
-  useDisclosure,
   useToast,
 } from "@chakra-ui/react";
 import { FaSave, FaTrash, FaWhatsapp } from "react-icons/fa";
@@ -28,9 +27,8 @@ import { useAuthContext } from "@/contexts/AuthContext";
 import { NotificacaoType, useNotifications } from "@/hooks/useNotifications";
 import { useGlassStyles } from "../glass";
 import {
-  BotaoExcluir,
+  BotaoSegurar,
   BotaoPilula,
-  DialogoExcluir,
   RotuloCampo,
   SeletorPilulas,
   useEstiloCampo,
@@ -39,10 +37,20 @@ import {
 type Canal = "EMAIL" | "WHATSAPP" | "BOTH";
 
 // WhatsApp e Ambos ainda não estão disponíveis
-const CANAIS: { valor: Canal; label: string; icon: IconType; disponivel: boolean }[] = [
+const CANAIS: {
+  valor: Canal;
+  label: string;
+  icon: IconType;
+  disponivel: boolean;
+}[] = [
   { valor: "EMAIL", label: "E-mail", icon: MdEmail, disponivel: true },
   { valor: "WHATSAPP", label: "WhatsApp", icon: FaWhatsapp, disponivel: false },
-  { valor: "BOTH", label: "Ambos", icon: MdNotificationsActive, disponivel: false },
+  {
+    valor: "BOTH",
+    label: "Ambos",
+    icon: MdNotificationsActive,
+    disponivel: false,
+  },
 ];
 
 type Props = {
@@ -61,7 +69,6 @@ export function NotificacaoModal({
   const toast = useToast();
   const vidro = useGlassStyles();
   const estiloCampo = useEstiloCampo();
-  const confirmacao = useDisclosure();
   const { user } = useAuthContext();
   const [isLoading, setIsLoading] = useState(false);
   const queryClient = useQueryClient();
@@ -190,7 +197,6 @@ export function NotificacaoModal({
         title: "Notificação deletada com sucesso!",
       });
 
-      confirmacao.onClose();
       onClose();
       reload();
       reloadTarefas();
@@ -202,7 +208,6 @@ export function NotificacaoModal({
         status: "error",
         title: "Erro ao deletar notificação!",
       });
-      confirmacao.onClose();
     } finally {
       setIsLoading(false);
     }
@@ -227,12 +232,19 @@ export function NotificacaoModal({
 
   return (
     <>
-      <Modal isOpen={isOpen} onClose={onClose} size="xl" scrollBehavior="inside">
+      <Modal
+        isOpen={isOpen}
+        onClose={onClose}
+        size="xl"
+        scrollBehavior="inside"
+      >
         <ModalOverlay />
         <ModalContent mx={{ base: 4 }}>
           <ModalHeader>
             <Text fontSize={"2xl"} fontWeight={"bold"}>
-              {!notificacao?.id ? "Adicionar notificação" : "Editar notificação"}
+              {!notificacao?.id
+                ? "Adicionar notificação"
+                : "Editar notificação"}
             </Text>
           </ModalHeader>
           <ModalCloseButton />
@@ -409,16 +421,23 @@ export function NotificacaoModal({
                         border={"1px solid"}
                         borderColor={selecionado ? vidro.azul : vidro.hairline}
                         boxShadow={
-                          selecionado ? `inset 0 0 0 1px ${vidro.azul}` : undefined
+                          selecionado
+                            ? `inset 0 0 0 1px ${vidro.azul}`
+                            : undefined
                         }
                         bg={selecionado ? vidro.chipBg : vidro.rowBg}
                         opacity={canal.disponivel ? 1 : 0.55}
                         cursor={canal.disponivel ? "pointer" : "not-allowed"}
                         textAlign={"left"}
-                        transition={"background-color 0.15s ease, border-color 0.15s ease"}
+                        transition={
+                          "background-color 0.15s ease, border-color 0.15s ease"
+                        }
                         _hover={
                           canal.disponivel && !selecionado
-                            ? { borderColor: vidro.borderHover, bg: vidro.rowBgHover }
+                            ? {
+                                borderColor: vidro.borderHover,
+                                bg: vidro.rowBgHover,
+                              }
                             : undefined
                         }
                         _focusVisible={estiloFoco}
@@ -475,13 +494,13 @@ export function NotificacaoModal({
 
           <ModalFooter gap={3} mt={4} justifyContent={"space-between"}>
             {notificacao?.id ? (
-              <BotaoExcluir
+              <BotaoSegurar
                 leftIcon={<Icon as={FaTrash} boxSize={"12px"} />}
-                isDisabled={isLoading}
-                onClick={confirmacao.onOpen}
+                isLoading={isLoading}
+                onConfirm={handleDelete}
               >
                 Excluir
-              </BotaoExcluir>
+              </BotaoSegurar>
             ) : (
               <Box />
             )}
@@ -499,17 +518,6 @@ export function NotificacaoModal({
           </ModalFooter>
         </ModalContent>
       </Modal>
-
-      <DialogoExcluir
-        titulo={"Excluir notificação"}
-        isOpen={confirmacao.isOpen}
-        onClose={confirmacao.onClose}
-        onConfirm={() => handleDelete()}
-        isLoading={isLoading}
-      >
-        Excluir a notificação <b>{notificacao?.title}</b>? Esta ação não pode
-        ser desfeita.
-      </DialogoExcluir>
     </>
   );
 }
