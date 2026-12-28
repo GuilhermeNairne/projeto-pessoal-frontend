@@ -36,6 +36,7 @@ import { GLASS_BLUR, useGlassStyles } from "@/componnents/glass";
 import { ScrollBarcss } from "@/utils/scroll-bar-css";
 import { MenuMobile } from "@/componnents/menu-mobile";
 import { GraficoGastosMes } from "@/componnents/financial/grafico-gastos-mes";
+import { EsqueletoPainel } from "@/componnents/financial/esqueletos-financeiro";
 
 export default function Financeiro() {
   const router = useRouter();
@@ -133,6 +134,8 @@ export default function Financeiro() {
         </HStack>
 
         <PainelContas paineis={panels?.data ?? []} isLoading={isLoading} />
+
+        {isLoading && <EsqueletoPainel />}
 
         {panels?.data.map((panel, index) => (
           <Box

@@ -14,12 +14,12 @@ import {
   ModalOverlay,
   Stack,
   Text,
-  useDisclosure,
   useToast,
 } from "@chakra-ui/react";
 import { useState } from "react";
 import { maskCurrencyInput } from "@/utils/convert-to-real";
-import { BotaoExcluir, BotaoPilula, DialogoExcluir } from "../glass-ui";
+import { BotaoPilula, BotaoSegurar } from "../glass-ui";
+import { useGlassStyles } from "../glass";
 
 type Props = {
   isOpen: boolean;
@@ -35,13 +35,9 @@ export function EditPanelModal({
   panelValues,
 }: Props) {
   const toast = useToast();
+  const vidro = useGlassStyles();
   const { editPanel, deletePanel } = usePanels();
   const [isLoading, setIsLoading] = useState(false);
-  const {
-    isOpen: isConfirmOpen,
-    onOpen: onConfirmOpen,
-    onClose: onConfirmClose,
-  } = useDisclosure();
   const { values, handleChange, setFieldValue, resetForm } = useFormik({
     initialValues: {
       id: panelValues.id,
@@ -52,14 +48,13 @@ export function EditPanelModal({
       ),
     },
     enableReinitialize: true,
-    onSubmit: (values) => { },
+    onSubmit: (values) => {},
   });
 
   async function handleDelete() {
     try {
       setIsLoading(true);
       await deletePanel(panelValues.id);
-      onConfirmClose();
       onClose();
       refetch();
       return toast({
@@ -104,7 +99,6 @@ export function EditPanelModal({
     }
   }
 
-
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="xl">
       <ModalOverlay />
@@ -134,16 +128,19 @@ export function EditPanelModal({
                 setFieldValue("value", maskCurrencyInput(e.target.value, true))
               }
             />
+            <Text fontSize={"xs"} color={vidro.textoSuave}>
+              Excluir o painel apaga também todos os dados vinculados a ele.
+            </Text>
           </Stack>
         </ModalBody>
         <ModalFooter gap={3} mt={4} justifyContent={"space-between"}>
-          <BotaoExcluir
+          <BotaoSegurar
             leftIcon={<Icon as={FaTrash} boxSize={"12px"} />}
-            isDisabled={isLoading}
-            onClick={onConfirmOpen}
+            isLoading={isLoading}
+            onConfirm={handleDelete}
           >
             Excluir
-          </BotaoExcluir>
+          </BotaoSegurar>
           <BotaoPilula
             h={"40px"}
             px={5}
@@ -156,18 +153,6 @@ export function EditPanelModal({
           </BotaoPilula>
         </ModalFooter>
       </ModalContent>
-
-      <DialogoExcluir
-        titulo={"Excluir painel"}
-        isOpen={isConfirmOpen}
-        onClose={onConfirmClose}
-        onConfirm={handleDelete}
-        isLoading={isLoading}
-      >
-        Deseja excluir o painel <b>{panelValues.panel}</b>? Todos os dados
-        vinculados a ele também serão apagados e esta ação não pode ser
-        desfeita.
-      </DialogoExcluir>
     </Modal>
   );
 }

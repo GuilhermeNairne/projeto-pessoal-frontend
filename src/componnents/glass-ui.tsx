@@ -16,6 +16,7 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 import { GLASS_BLUR, useGlassStyles } from "./glass";
+import { BotaoSegurar } from "./botao-segurar";
 
 // Título de seção: pequeno, maiúsculo, espaçado e azul
 export function RotuloSecao(props: TextProps) {
@@ -76,29 +77,8 @@ export function BotaoPilula(props: ButtonProps) {
   );
 }
 
-// Ação destrutiva: pílula vermelha com contorno
-export function BotaoExcluir(props: ButtonProps) {
-  const vidro = useGlassStyles();
-
-  return (
-    <Button
-      flexShrink={0}
-      h={"40px"}
-      px={4}
-      gap={2}
-      borderRadius={"full"}
-      variant={"outline"}
-      bg={"transparent"}
-      borderColor={vidro.saidaBg}
-      color={vidro.saida}
-      fontSize={"sm"}
-      fontWeight={"semibold"}
-      _hover={{ bg: vidro.saidaBg, borderColor: vidro.saida }}
-      _active={{ bg: vidro.saidaBg }}
-      {...props}
-    />
-  );
-}
+// Exclusão que precisa ser segurada para confirmar
+export { BotaoSegurar } from "./botao-segurar";
 
 // Estilo de campo de vidro, para Input, Select e Textarea
 export function useEstiloCampo() {
@@ -256,22 +236,9 @@ export function DialogoExcluir({
           >
             Cancelar
           </Button>
-          <Button
-            h={"40px"}
-            px={5}
-            borderRadius={"full"}
-            bg={vidro.saida}
-            color={"white"}
-            _dark={{ color: "#1A0B0B" }}
-            fontSize={"sm"}
-            fontWeight={"semibold"}
-            _hover={{ opacity: 0.9 }}
-            _active={{ opacity: 0.85 }}
-            isLoading={isLoading}
-            onClick={onConfirm}
-          >
+          <BotaoSegurar onConfirm={onConfirm} isLoading={isLoading}>
             {rotuloConfirmar}
-          </Button>
+          </BotaoSegurar>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

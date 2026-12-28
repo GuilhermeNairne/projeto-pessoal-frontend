@@ -1,10 +1,19 @@
 import { ListCardsTarefasType } from "@/hooks/useTarefas";
-import { Box, Flex, Grid, GridProps, HStack, Icon, Text } from "@chakra-ui/react";
+import {
+  Box,
+  Flex,
+  Grid,
+  GridProps,
+  HStack,
+  Icon,
+  Text,
+} from "@chakra-ui/react";
 import { IconType } from "react-icons";
 import { FaCheck } from "react-icons/fa";
 import { MdOutlinePendingActions } from "react-icons/md";
 import { TiClipboard } from "react-icons/ti";
 import { GLASS_BLUR, useGlassStyles } from "../glass";
+import { Esqueleto } from "../esqueleto";
 
 // Valor em partes: o número em destaque e a unidade menor ao lado (ex.: 12 h 30 m)
 type Parte = { numero: number; unidade: string };
@@ -16,9 +25,18 @@ type QuadroProps = {
   corFundo: string;
   partes: Parte[];
   gridColumn?: GridProps["gridColumn"];
+  isLoading?: boolean;
 };
 
-function Quadro({ label, icon, cor, corFundo, partes, gridColumn }: QuadroProps) {
+function Quadro({
+  label,
+  icon,
+  cor,
+  corFundo,
+  partes,
+  gridColumn,
+  isLoading,
+}: QuadroProps) {
   const vidro = useGlassStyles();
 
   return (
@@ -69,34 +87,44 @@ function Quadro({ label, icon, cor, corFundo, partes, gridColumn }: QuadroProps)
         </Text>
       </HStack>
 
-      <HStack gap={3} align="baseline" flexWrap="wrap">
-        {partes.map((parte) => (
-          <HStack key={parte.unidade} gap={1} align="baseline">
-            <Text
-              fontSize={{ base: "xl", md: "2xl" }}
-              fontWeight="semibold"
-              color="text.primary"
-              fontFamily="var(--font-geist-mono)"
-              letterSpacing="-0.01em"
-              sx={{ fontVariantNumeric: "tabular-nums" }}
-            >
-              {parte.numero}
-            </Text>
-            <Text
-              fontSize="sm"
-              color={vidro.textoSuave}
-              fontFamily="var(--font-geist-mono)"
-            >
-              {parte.unidade}
-            </Text>
-          </HStack>
-        ))}
-      </HStack>
+      {isLoading ? (
+        // Mesma altura da linha do número, para a tela não pular quando chegar
+        <Flex h={{ base: "30px", md: "36px" }} align="center">
+          <Esqueleto w="96px" h={{ base: "22px", md: "26px" }} />
+        </Flex>
+      ) : (
+        <HStack gap={3} align="baseline" flexWrap="wrap">
+          {partes.map((parte) => (
+            <HStack key={parte.unidade} gap={1} align="baseline">
+              <Text
+                fontSize={{ base: "xl", md: "2xl" }}
+                fontWeight="semibold"
+                color="text.primary"
+                fontFamily="var(--font-geist-mono)"
+                letterSpacing="-0.01em"
+                sx={{ fontVariantNumeric: "tabular-nums" }}
+              >
+                {parte.numero}
+              </Text>
+              <Text
+                fontSize="sm"
+                color={vidro.textoSuave}
+                fontFamily="var(--font-geist-mono)"
+              >
+                {parte.unidade}
+              </Text>
+            </HStack>
+          ))}
+        </HStack>
+      )}
     </Box>
   );
 }
 
-export function Quadros(values: ListCardsTarefasType) {
+export function Quadros({
+  isLoading,
+  ...values
+}: ListCardsTarefasType & { isLoading?: boolean }) {
   const vidro = useGlassStyles();
 
   const horas = Math.floor(values.totalMinutosConcluidos / 60);
@@ -121,6 +149,7 @@ export function Quadros(values: ListCardsTarefasType) {
           { numero: minutos, unidade: "min" },
         ]}
         gridColumn={{ base: "span 2", md: "auto" }}
+        isLoading={isLoading}
       />
       <Quadro
         label="Pendentes"
@@ -128,15 +157,22 @@ export function Quadros(values: ListCardsTarefasType) {
         cor={vidro.saida}
         corFundo={vidro.saidaBg}
         partes={[
-          { numero: values.totalPendente, unidade: tarefas(values.totalPendente) },
+          {
+            numero: values.totalPendente,
+            unidade: tarefas(values.totalPendente),
+          },
         ]}
+        isLoading={isLoading}
       />
       <Quadro
         label="Tarefas cadastradas"
         icon={TiClipboard}
         cor={vidro.azul}
         corFundo={vidro.chipBg}
-        partes={[{ numero: values.totalMes, unidade: tarefas(values.totalMes) }]}
+        partes={[
+          { numero: values.totalMes, unidade: tarefas(values.totalMes) },
+        ]}
+        isLoading={isLoading}
       />
     </Grid>
   );

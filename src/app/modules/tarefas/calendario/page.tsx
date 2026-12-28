@@ -12,6 +12,7 @@ import { Quadros } from "@/componnents/atividades/quadros";
 import { FiltroMes } from "@/componnents/financial/filtro-mes";
 import { PainelVidro, RotuloSecao } from "@/componnents/glass-ui";
 import { useGlassStyles } from "@/componnents/glass";
+import { ANIMACAO_SURGIR, Esqueleto } from "@/componnents/esqueleto";
 
 import {
   Box,
@@ -21,7 +22,12 @@ import {
   Stack,
   Text,
   useColorModeValue,
+  VisuallyHidden,
 } from "@chakra-ui/react";
+
+// Quantos chips-esqueleto cada dia mostra enquanto carrega: varia para não
+// parecer uma parede uniforme
+const PADRAO_ESQUELETO = [1, 2, 0, 1, 1, 0, 2, 1, 0, 2, 1];
 
 export default function Calendario() {
   const router = useRouter();
@@ -36,7 +42,10 @@ export default function Calendario() {
     vidro.rowBgHover,
     "linear-gradient(160deg, rgba(96, 140, 255, 0.15) 0%, rgba(96, 140, 255, 0.05) 100%)",
   );
-  const diaBorda = useColorModeValue(vidro.hairline, "rgba(143, 178, 255, 0.14)");
+  const diaBorda = useColorModeValue(
+    vidro.hairline,
+    "rgba(143, 178, 255, 0.14)",
+  );
   const diaBordaHover = useColorModeValue(
     vidro.borderHover,
     "rgba(143, 178, 255, 0.3)",
@@ -85,13 +94,13 @@ export default function Calendario() {
       .padStart(2, "0")}`;
   }
 
-  const { data: tarefas } = useQuery({
+  const { data: tarefas, isLoading: carregandoTarefas } = useQuery({
     queryKey: ["tarefas", month, year],
     queryFn: async () =>
       listTarefas({ user_id: user?.id ?? "", month: month + 1, year: year }),
   });
 
-  const { data: cards } = useQuery({
+  const { data: cards, isLoading: carregandoCards } = useQuery({
     queryKey: ["cards", month, year],
     queryFn: async () =>
       listCardsTarefas({
@@ -125,6 +134,7 @@ export default function Calendario() {
           totalMes={cards?.data.totalMes ?? 0}
           totalMinutosConcluidos={cards?.data.totalMinutosConcluidos ?? 0}
           totalPendente={cards?.data.totalPendente ?? 0}
+          isLoading={carregandoCards}
         />
 
         <PainelVidro
@@ -173,7 +183,15 @@ export default function Calendario() {
           </SimpleGrid>
 
           {/* Dias do mês */}
-          <SimpleGrid columns={7} spacing={{ base: 1, md: 2 }} mt={3}>
+          <VisuallyHidden role="status">
+            {carregandoTarefas ? "Carregando tarefas" : ""}
+          </VisuallyHidden>
+          <SimpleGrid
+            columns={7}
+            spacing={{ base: 1, md: 2 }}
+            mt={3}
+            aria-busy={carregandoTarefas}
+          >
             {paddedDays.map((day: Date | null, index) => {
               if (!day) {
                 return <Box key={index} aria-hidden />;
@@ -194,9 +212,16 @@ export default function Calendario() {
                 day: "numeric",
                 month: "long",
               });
-              const resumo = dayTarefas.length
-                ? `${dayTarefas.length} ${dayTarefas.length === 1 ? "tarefa" : "tarefas"}`
-                : "sem tarefas";
+              const resumo = carregandoTarefas
+                ? "carregando"
+                : dayTarefas.length
+                  ? `${dayTarefas.length} ${dayTarefas.length === 1 ? "tarefa" : "tarefas"}`
+                  : "sem tarefas";
+
+              // Onda diagonal: o brilho atrasa conforme a linha e a coluna
+              const atraso = (Math.floor(index / 7) + (index % 7)) * 0.1;
+              const qtdEsqueleto =
+                PADRAO_ESQUELETO[day.getDate() % PADRAO_ESQUELETO.length];
 
               return (
                 <Box
@@ -217,9 +242,7 @@ export default function Calendario() {
                   border={"1px solid"}
                   borderColor={ehHoje ? vidro.azul : diaBorda}
                   boxShadow={
-                    ehHoje
-                      ? `inset 0 0 0 1px ${vidro.azul}`
-                      : diaReflexo
+                    ehHoje ? `inset 0 0 0 1px ${vidro.azul}` : diaReflexo
                   }
                   overflowY={{ base: "hidden", md: "auto" }}
                   css={ScrollBarcss}
@@ -253,70 +276,112 @@ export default function Calendario() {
                     </Text>
                   </Flex>
 
-                  {/* Celular: pontinhos na cor da categoria */}
-                  <HStack
-                    display={{ base: "flex", md: "none" }}
-                    mt={1}
-                    gap={1}
-                    flexWrap="wrap"
-                    justifyContent="center"
-                  >
-                    {dayTarefas.map((tarefa, i) => (
-                      <Box
-                        key={i}
-                        boxSize="7px"
-                        borderRadius="full"
-                        bg={tarefa.categoria.cor}
-                      />
-                    ))}
-                  </HStack>
-
-                  {/* Desktop: chips com a barra da categoria */}
-                  <Stack
-                    display={{ base: "none", md: "flex" }}
-                    gap={1.5}
-                    mt={2}
-                    w="full"
-                  >
-                    {dayTarefas.map((tarefa, i) => (
-                      <Box
-                        key={i}
-                        position={"relative"}
-                        w={`full`}
-                        pl={3}
-                        pr={2}
-                        py={1.5}
-                        borderRadius={"8px"}
-                        overflow={"hidden"}
-                        bg={lightenColor(tarefa.categoria.cor, 0.14)}
-                        _before={{
-                          content: '""',
-                          position: "absolute",
-                          left: 0,
-                          top: 0,
-                          bottom: 0,
-                          w: "3px",
-                          bg: tarefa.categoria.cor,
-                        }}
+                  {carregandoTarefas ? (
+                    <>
+                      {/* Celular: pontinhos-esqueleto */}
+                      <HStack
+                        display={{ base: "flex", md: "none" }}
+                        mt={1}
+                        gap={1}
+                        justifyContent="center"
                       >
-                        <Text
-                          fontWeight={`semibold`}
-                          fontSize={{ md: "xs", lg: "sm" }}
-                          color={"text.primary"}
-                          noOfLines={1}
-                        >
-                          {tarefa.nome}
-                        </Text>
-                        <Text
-                          fontSize={"xs"}
-                          color={vidro.textoSuave}
-                          noOfLines={1}
-                        >
-                          {tarefa.categoria.nome}
-                        </Text>
-                      </Box>
-                    ))}
-                  </Stack>
+                        {Array.from({ length: qtdEsqueleto }, (_, i) => (
+                          <Esqueleto
+                            key={i}
+                            boxSize="7px"
+                            borderRadius="full"
+                            atraso={atraso}
+                          />
+                        ))}
+                      </HStack>
+
+                      {/* Desktop: chips-esqueleto */}
+                      <Stack
+                        display={{ base: "none", md: "flex" }}
+                        gap={1.5}
+                        mt={2}
+                        w="full"
+                      >
+                        {Array.from({ length: qtdEsqueleto }, (_, i) => (
+                          <Esqueleto
+                            key={i}
+                            w={i === 1 ? "75%" : "full"}
+                            h={{ md: "42px", lg: "46px" }}
+                            atraso={atraso}
+                          />
+                        ))}
+                      </Stack>
+                    </>
+                  ) : (
+                    <>
+                      {/* Celular: pontinhos na cor da categoria */}
+                      <HStack
+                        display={{ base: "flex", md: "none" }}
+                        mt={1}
+                        gap={1}
+                        flexWrap="wrap"
+                        justifyContent="center"
+                        sx={ANIMACAO_SURGIR}
+                      >
+                        {dayTarefas.map((tarefa, i) => (
+                          <Box
+                            key={i}
+                            boxSize="7px"
+                            borderRadius="full"
+                            bg={tarefa.categoria.cor}
+                          />
+                        ))}
+                      </HStack>
+
+                      {/* Desktop: chips com a barra da categoria */}
+                      <Stack
+                        display={{ base: "none", md: "flex" }}
+                        gap={1.5}
+                        mt={2}
+                        w="full"
+                        sx={ANIMACAO_SURGIR}
+                      >
+                        {dayTarefas.map((tarefa, i) => (
+                          <Box
+                            key={i}
+                            position={"relative"}
+                            w={`full`}
+                            pl={3}
+                            pr={2}
+                            py={1.5}
+                            borderRadius={"8px"}
+                            overflow={"hidden"}
+                            bg={lightenColor(tarefa.categoria.cor, 0.14)}
+                            _before={{
+                              content: '""',
+                              position: "absolute",
+                              left: 0,
+                              top: 0,
+                              bottom: 0,
+                              w: "3px",
+                              bg: tarefa.categoria.cor,
+                            }}
+                          >
+                            <Text
+                              fontWeight={`semibold`}
+                              fontSize={{ md: "xs", lg: "sm" }}
+                              color={"text.primary"}
+                              noOfLines={1}
+                            >
+                              {tarefa.nome}
+                            </Text>
+                            <Text
+                              fontSize={"xs"}
+                              color={vidro.textoSuave}
+                              noOfLines={1}
+                            >
+                              {tarefa.categoria.nome}
+                            </Text>
+                          </Box>
+                        ))}
+                      </Stack>
+                    </>
+                  )}
                 </Box>
               );
             })}

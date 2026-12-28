@@ -10,7 +10,6 @@ import {
   ModalOverlay,
   Stack,
   Text,
-  useDisclosure,
   useToast,
 } from "@chakra-ui/react";
 import { DefaultInput } from "../default-input";
@@ -20,12 +19,7 @@ import { SeletorCor } from "../seletor-cor";
 import { listCategoriesType, useTarefas } from "@/hooks/useTarefas";
 import { useFormik } from "formik";
 import { useAuthContext } from "@/contexts/AuthContext";
-import {
-  BotaoExcluir,
-  BotaoPilula,
-  DialogoExcluir,
-  RotuloCampo,
-} from "../glass-ui";
+import { BotaoSegurar, BotaoPilula, RotuloCampo } from "../glass-ui";
 
 type Props = {
   isOpen: boolean;
@@ -36,7 +30,6 @@ type Props = {
 
 export function CategoriaModal({ isOpen, onClose, reload, categoria }: Props) {
   const toast = useToast();
-  const confirmacao = useDisclosure();
   const { user } = useAuthContext();
   const [isLoading, setIsLoading] = useState(false);
   const { createCategoria, deleteCategoria, editCategoria } = useTarefas();
@@ -93,8 +86,6 @@ export function CategoriaModal({ isOpen, onClose, reload, categoria }: Props) {
         title: "Categoria deletada com sucesso!",
       });
 
-      confirmacao.onClose();
-
       onClose();
       reload();
       resetForm();
@@ -105,7 +96,6 @@ export function CategoriaModal({ isOpen, onClose, reload, categoria }: Props) {
         status: "error",
         title: "Erro ao deletar categoria!",
       });
-      confirmacao.onClose();
     } finally {
       setIsLoading(false);
     }
@@ -137,10 +127,14 @@ export function CategoriaModal({ isOpen, onClose, reload, categoria }: Props) {
     }
   }
 
-
   return (
     <>
-      <Modal isOpen={isOpen} onClose={onClose} size="xl" scrollBehavior="inside">
+      <Modal
+        isOpen={isOpen}
+        onClose={onClose}
+        size="xl"
+        scrollBehavior="inside"
+      >
         <ModalOverlay />
         <ModalContent mx={{ base: 4 }}>
           <ModalHeader>
@@ -171,13 +165,13 @@ export function CategoriaModal({ isOpen, onClose, reload, categoria }: Props) {
           </ModalBody>
           <ModalFooter gap={3} mt={4} justifyContent={"space-between"}>
             {categoria?.id ? (
-              <BotaoExcluir
+              <BotaoSegurar
                 leftIcon={<Icon as={FaTrash} boxSize={"12px"} />}
-                isDisabled={isLoading}
-                onClick={confirmacao.onOpen}
+                isLoading={isLoading}
+                onConfirm={handleDeleteCategoria}
               >
                 Excluir
-              </BotaoExcluir>
+              </BotaoSegurar>
             ) : (
               <Box />
             )}
@@ -194,17 +188,6 @@ export function CategoriaModal({ isOpen, onClose, reload, categoria }: Props) {
           </ModalFooter>
         </ModalContent>
       </Modal>
-
-      <DialogoExcluir
-        titulo={"Excluir categoria"}
-        isOpen={confirmacao.isOpen}
-        onClose={confirmacao.onClose}
-        onConfirm={() => handleDeleteCategoria()}
-        isLoading={isLoading}
-      >
-        Excluir a categoria <b>{categoria?.nome}</b>? Esta ação não pode ser
-        desfeita.
-      </DialogoExcluir>
     </>
   );
 }

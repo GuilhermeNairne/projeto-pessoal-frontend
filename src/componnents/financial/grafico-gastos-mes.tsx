@@ -3,9 +3,7 @@ import { ExpensesGraphicsCategoryType } from "@/types/financial-types";
 import { formatarValorBR } from "@/utils/convert-to-real";
 import {
   Box,
-  Center,
   HStack,
-  Spinner,
   Stack,
   Text,
   useBreakpointValue,
@@ -17,6 +15,7 @@ import { VictoryPie, VictoryTheme } from "victory";
 import { FiltroMes } from "./filtro-mes";
 import { MovimentosCategoria } from "./movimentos-categoria";
 import { useGlassStyles } from "../glass";
+import { EsqueletoGrafico } from "./esqueletos-financeiro";
 
 type Props = {
   painelSelecionado: number;
@@ -163,9 +162,7 @@ export function GraficoGastosMes({
       ) : (
         <Stack mt={filtroExterno ? 4 : 0}>
           {isLoadingGraphics ? (
-            <Center mt={20}>
-              <Spinner size={"lg"} />
-            </Center>
+            <EsqueletoGrafico pieSize={pieSize} />
           ) : (
             <Box
               w={"100%"}

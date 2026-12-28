@@ -7,13 +7,14 @@ import {
   Grid,
   HStack,
   Icon,
-  Spinner,
+  VisuallyHidden,
   Text,
   useColorModeValue,
 } from "@chakra-ui/react";
 import { IconType } from "react-icons";
 import { PiPiggyBankFill, PiWalletFill } from "react-icons/pi";
 import { GLASS_BLUR, useGlassStyles } from "../glass";
+import { Esqueleto } from "../esqueleto";
 
 type Props = {
   paineis: PanelsType[];
@@ -28,6 +29,9 @@ type GlassCardProps = {
   // Com onClick o card vira um botão selecionável (ex.: escolher o painel)
   onClick?: () => void;
   selecionado?: boolean;
+  // Enquanto carrega, nome e valor viram barras-esqueleto
+  carregando?: boolean;
+  atraso?: number;
 };
 
 export function GlassCard({
@@ -37,6 +41,8 @@ export function GlassCard({
   destaque = false,
   onClick,
   selecionado = false,
+  carregando = false,
+  atraso = 0,
 }: GlassCardProps) {
   const vidro = useGlassStyles();
   const ambarVidro = useColorModeValue(
@@ -92,14 +98,18 @@ export function GlassCard({
           "&:hover": { transform: "none" },
         },
       }}
-      _hover={{
-        transform: "translateY(-2px)",
-        borderColor: destaque
-          ? ambarBordaHover
-          : selecionado
-            ? vidro.azul
-            : vidro.borderHover,
-      }}
+      _hover={
+        carregando
+          ? undefined
+          : {
+              transform: "translateY(-2px)",
+              borderColor: destaque
+                ? ambarBordaHover
+                : selecionado
+                  ? vidro.azul
+                  : vidro.borderHover,
+            }
+      }
     >
       <HStack gap={3}>
         <Flex
@@ -114,41 +124,63 @@ export function GlassCard({
             as={icon}
             boxSize="18px"
             color={destaque ? "accent.text" : vidro.azul}
+            opacity={carregando ? 0.45 : 1}
           />
         </Flex>
-        <Text
-          fontSize="xs"
-          fontWeight="bold"
-          letterSpacing="0.18em"
-          textTransform="uppercase"
-          color={destaque ? "accent.text" : vidro.azul}
-          noOfLines={1}
-        >
-          {label}
-        </Text>
+        {carregando ? (
+          <Esqueleto
+            w="96px"
+            h="12px"
+            tom={destaque ? "ambar" : "padrao"}
+            atraso={atraso}
+          />
+        ) : (
+          <Text
+            fontSize="xs"
+            fontWeight="bold"
+            letterSpacing="0.18em"
+            textTransform="uppercase"
+            color={destaque ? "accent.text" : vidro.azul}
+            noOfLines={1}
+          >
+            {label}
+          </Text>
+        )}
       </HStack>
 
-      <HStack gap={2} align="baseline">
-        <Text
-          fontSize="sm"
-          color={destaque ? "accent.text" : vidro.textoSuave}
-          opacity={0.8}
-          fontFamily="var(--font-geist-mono)"
-        >
-          R$
-        </Text>
-        <Text
-          fontSize="2xl"
-          fontWeight="semibold"
-          color={destaque ? "accent.text" : "text.primary"}
-          fontFamily="var(--font-geist-mono)"
-          letterSpacing="-0.01em"
-          sx={{ fontVariantNumeric: "tabular-nums" }}
-          noOfLines={1}
-        >
-          {valor}
-        </Text>
-      </HStack>
+      {carregando ? (
+        // Mesma altura da linha do valor
+        <Flex h="36px" align="center">
+          <Esqueleto
+            w="140px"
+            h="26px"
+            tom={destaque ? "ambar" : "padrao"}
+            atraso={atraso + 0.1}
+          />
+        </Flex>
+      ) : (
+        <HStack gap={2} align="baseline">
+          <Text
+            fontSize="sm"
+            color={destaque ? "accent.text" : vidro.textoSuave}
+            opacity={0.8}
+            fontFamily="var(--font-geist-mono)"
+          >
+            R$
+          </Text>
+          <Text
+            fontSize="2xl"
+            fontWeight="semibold"
+            color={destaque ? "accent.text" : "text.primary"}
+            fontFamily="var(--font-geist-mono)"
+            letterSpacing="-0.01em"
+            sx={{ fontVariantNumeric: "tabular-nums" }}
+            noOfLines={1}
+          >
+            {valor}
+          </Text>
+        </HStack>
+      )}
     </Box>
   );
 }
@@ -163,15 +195,7 @@ export function PainelContas({ paineis, isLoading }: Props) {
     "radial-gradient(closest-side, rgba(245, 166, 35, 0.2), transparent)",
   );
 
-  if (isLoading) {
-    return (
-      <Center mt={50}>
-        <Spinner size={"lg"} />
-      </Center>
-    );
-  }
-
-  if (!paineis?.length) {
+  if (!isLoading && !paineis?.length) {
     return (
       <Center mt={"200px"} display={"flex"} flexDir={"column"} gap={5} w="full">
         <Text color={"text.muted"} fontSize={"2xl"} fontWeight={"bold"}>
@@ -211,14 +235,31 @@ export function PainelContas({ paineis, isLoading }: Props) {
         aria-hidden
       />
 
-      {paineis.map((conta) => (
-        <GlassCard
-          key={conta.id}
-          label={conta.name}
-          valor={formatarValorBR(conta.initial_value) ?? "0,00"}
-          icon={PiWalletFill}
-        />
-      ))}
+      {isLoading ? (
+        <>
+          <VisuallyHidden role="status">Carregando painéis</VisuallyHidden>
+          {/* O brilho passa de card em card, da esquerda para a direita */}
+          {[0, 1].map((i) => (
+            <GlassCard
+              key={i}
+              label=""
+              valor=""
+              icon={PiWalletFill}
+              carregando
+              atraso={i * 0.2}
+            />
+          ))}
+        </>
+      ) : (
+        paineis.map((conta) => (
+          <GlassCard
+            key={conta.id}
+            label={conta.name}
+            valor={formatarValorBR(conta.initial_value) ?? "0,00"}
+            icon={PiWalletFill}
+          />
+        ))
+      )}
 
       <Box position="relative">
         <Box
@@ -234,6 +275,8 @@ export function PainelContas({ paineis, isLoading }: Props) {
           valor={formatarValorBR(total) ?? "0,00"}
           icon={PiPiggyBankFill}
           destaque
+          carregando={isLoading}
+          atraso={0.4}
         />
       </Box>
     </Grid>
