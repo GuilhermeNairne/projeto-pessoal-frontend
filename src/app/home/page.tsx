@@ -36,25 +36,36 @@ import {
   Text,
   useColorModeValue,
 } from "@chakra-ui/react";
-import { useGlassStyles } from "@/componnents/glass";
+import { GLASS_BLUR, useGlassStyles } from "@/componnents/glass";
 import { PainelVidro, RotuloSecao } from "@/componnents/glass-ui";
 import { ScrollBarcss } from "@/utils/scroll-bar-css";
 
-// Ação principal da página: pílula âmbar sólida
+// Ação principal da página: pílula âmbar translúcida
 function BotaoAmbar(props: ButtonProps) {
+  const fundo = useColorModeValue(
+    "rgba(245, 166, 35, 0.18)",
+    "rgba(245, 166, 35, 0.16)",
+  );
+  const borda = useColorModeValue("#C27A0E", "#B8740F");
+  const bordaHover = useColorModeValue("#A8690A", "#D08A1A");
+  const texto = useColorModeValue("#6B4206", "#F5A623");
+
   return (
     <Button
       h={"44px"}
       px={5}
       gap={2}
       borderRadius={"full"}
-      bg={"ambar"}
-      color={"#10182B"}
+      bg={fundo}
+      border={"1px solid"}
+      borderColor={borda}
+      color={texto}
+      backdropFilter={GLASS_BLUR}
       fontSize={"sm"}
       fontWeight={"bold"}
-      boxShadow={"0 6px 16px -8px rgba(245, 166, 35, 0.6)"}
-      _hover={{ bg: "#E39A1C" }}
-      _active={{ bg: "#D88A12" }}
+      transition={"background-color 0.2s ease, border-color 0.2s ease"}
+      _hover={{ bg: "rgba(245, 166, 35, 0.26)", borderColor: bordaHover }}
+      _active={{ bg: "rgba(245, 166, 35, 0.32)" }}
       {...props}
     />
   );
@@ -168,10 +179,6 @@ export default function Home() {
     "none",
     "radial-gradient(closest-side, rgba(96, 140, 255, 0.18), transparent)",
   );
-  const brilhoAmbar = useColorModeValue(
-    "none",
-    "radial-gradient(closest-side, rgba(245, 166, 35, 0.12), transparent)",
-  );
 
   const saldoTotal =
     panels?.data?.reduce(
@@ -264,7 +271,7 @@ export default function Home() {
         overflow={"auto"}
         css={ScrollBarcss}
       >
-        {/* Brilhos suaves (só no modo escuro), recortados para não criar rolagem */}
+        {/* Brilho suave (só no modo escuro), recortado para não criar rolagem */}
         <Box
           position={"absolute"}
           inset={0}
@@ -280,14 +287,6 @@ export default function Home() {
             w={"520px"}
             h={"420px"}
             bgImage={brilhoFrio}
-          />
-          <Box
-            position={"absolute"}
-            bottom={"-140px"}
-            right={"-100px"}
-            w={"480px"}
-            h={"380px"}
-            bgImage={brilhoAmbar}
           />
         </Box>
 
@@ -502,7 +501,12 @@ export default function Home() {
                   <RotuloSecao mt={"32px"} mb={"12px"}>
                     Ações rápidas
                   </RotuloSecao>
-                  <HStack spacing={3} flexWrap={"wrap"}>
+                  {/* No mobile, empilhados e com a largura do maior; lado a lado a partir de sm */}
+                  <Flex
+                    direction={{ base: "column", sm: "row" }}
+                    w={"fit-content"}
+                    gap={3}
+                  >
                     {hasModuleAccess(user, "financeiro") && (
                       <BotaoAmbar
                         leftIcon={<Icon as={GrTransaction} boxSize={"16px"} />}
@@ -521,7 +525,7 @@ export default function Home() {
                         Nova tarefa
                       </BotaoAmbar>
                     )}
-                  </HStack>
+                  </Flex>
                 </>
               )}
             </>
