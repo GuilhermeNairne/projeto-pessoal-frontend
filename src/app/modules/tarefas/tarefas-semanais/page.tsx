@@ -13,6 +13,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { CardTarefa } from "@/componnents/atividades/card-tarefa";
 import { BotaoPilula, PainelVidro } from "@/componnents/glass-ui";
 import { useGlassStyles } from "@/componnents/glass";
+import { ANIMACAO_SURGIR, Esqueleto } from "@/componnents/esqueleto";
 
 import {
   Box,
@@ -24,6 +25,7 @@ import {
   Text,
   useColorModeValue,
   useDisclosure,
+  VisuallyHidden,
 } from "@chakra-ui/react";
 import { TarefaModal } from "@/componnents/atividades/tarefa-modal";
 import { ListTarefasReturnType, useTarefas } from "@/hooks/useTarefas";
@@ -32,6 +34,9 @@ import { ConvertDataToBR } from "@/utils/convert-data-to-BR";
 import { useState } from "react";
 import { FaCheck } from "react-icons/fa";
 import { useAuthContext } from "@/contexts/AuthContext";
+
+// Quantos cards-esqueleto cada dia mostra enquanto carrega (de domingo a sábado)
+const PADRAO_ESQUELETO = [2, 1, 3, 2, 1, 2, 3];
 
 // Anel de progresso: quantas tarefas do dia já foram concluídas
 function AnelProgresso({
@@ -73,7 +78,11 @@ function AnelProgresso({
       role={"img"}
       aria-label={`${concluidas} de ${total} tarefas concluídas`}
     >
-      <svg width={tamanho} height={tamanho} style={{ transform: "rotate(-90deg)" }}>
+      <svg
+        width={tamanho}
+        height={tamanho}
+        style={{ transform: "rotate(-90deg)" }}
+      >
         <circle
           cx={tamanho / 2}
           cy={tamanho / 2}
@@ -142,7 +151,12 @@ export default function TarefasSemanais() {
     return d;
   });
 
-  const { data: tarefas, refetch } = useQuery({
+  const {
+    data: tarefas,
+    refetch,
+    isLoading,
+    isIdle,
+  } = useQuery({
     queryKey: ["tarefas-semana", startOfWeek, endOfWeek, user?.id],
     enabled: !!user?.id,
     queryFn: async () =>
@@ -152,6 +166,8 @@ export default function TarefasSemanais() {
         user?.id ?? "",
       ),
   });
+  // Antes do usuário carregar a consulta fica "idle" (sem isLoading no v3)
+  const carregando = !tarefas && (isLoading || isIdle);
 
   function getWeekOfMonth(date: Date) {
     if (!date || isNaN(date.getTime())) return 1;
@@ -225,10 +241,14 @@ export default function TarefasSemanais() {
           </BotaoPilula>
         </Flex>
 
+        <VisuallyHidden role="status">
+          {carregando ? "Carregando tarefas da semana" : ""}
+        </VisuallyHidden>
         <SimpleGrid
           columns={{ base: 1, sm: 2, md: 3, lg: 4 }}
           mt={{ base: 4, lg: 8 }}
           spacing={{ base: 4, md: 6, lg: 8 }}
+          aria-busy={carregando}
         >
           <PainelVidro
             display={{ base: "none", lg: "flex" }}
@@ -256,7 +276,9 @@ export default function TarefasSemanais() {
             />
           </PainelVidro>
 
-          {weekDays.map((day) => {
+          {weekDays.map((day, diaIndex) => {
+            // O brilho atravessa os dias da esquerda para a direita
+            const atrasoDia = diaIndex * 0.15;
             const tarefaDoDia = tarefas?.data[String(day.getUTCDate())];
             const totalTarefas = tarefaDoDia?.totalTarefas ?? 0;
             const totalConcluidas = tarefaDoDia?.totalConcluidas ?? 0;
@@ -326,26 +348,44 @@ export default function TarefasSemanais() {
                       })}
                     </Text>
 
-                    <HStack gap={1.5} color={vidro.textoSuave}>
-                      <Icon as={CiClock2} sx={{ strokeWidth: 1 }} />
-                      <Text fontSize={"xs"}>
-                        <Text
-                          as="span"
-                          fontFamily={"var(--font-geist-mono)"}
-                        >
-                          {tarefaDoDia?.tempoRestante ?? "0h0m"}
-                        </Text>{" "}
-                        restantes · {totalTarefas}{" "}
-                        {totalTarefas === 1 ? "tarefa" : "tarefas"}
-                      </Text>
-                    </HStack>
+                    {carregando ? (
+                      <Flex h={"18px"} align={"center"}>
+                        <Esqueleto w={"150px"} h={"10px"} atraso={atrasoDia} />
+                      </Flex>
+                    ) : (
+                      <HStack gap={1.5} color={vidro.textoSuave}>
+                        <Icon as={CiClock2} sx={{ strokeWidth: 1 }} />
+                        <Text fontSize={"xs"}>
+                          <Text as="span" fontFamily={"var(--font-geist-mono)"}>
+                            {tarefaDoDia?.tempoRestante ?? "0h0m"}
+                          </Text>{" "}
+                          restantes · {totalTarefas}{" "}
+                          {totalTarefas === 1 ? "tarefa" : "tarefas"}
+                        </Text>
+                      </HStack>
+                    )}
                   </Stack>
 
-                  {totalTarefas > 0 && (
-                    <AnelProgresso
-                      concluidas={totalConcluidas}
-                      total={totalTarefas}
+                  {carregando ? (
+                    // Anel-esqueleto com o tamanho e a espessura do anel real
+                    <Esqueleto
+                      boxSize={"40px"}
+                      flexShrink={0}
+                      borderRadius={"full"}
+                      atraso={atrasoDia}
+                      sx={{
+                        mask: "radial-gradient(circle closest-side, transparent 84%, #000 85%)",
+                        WebkitMask:
+                          "radial-gradient(circle closest-side, transparent 84%, #000 85%)",
+                      }}
                     />
+                  ) : (
+                    totalTarefas > 0 && (
+                      <AnelProgresso
+                        concluidas={totalConcluidas}
+                        total={totalTarefas}
+                      />
+                    )
                   )}
                 </Flex>
 
@@ -366,8 +406,62 @@ export default function TarefasSemanais() {
                   pt={3}
                   pr={1}
                   css={ScrollBarcss}
+                  // Remonta ao terminar de carregar, para a entrada animar
+                  key={carregando ? "carregando" : "pronto"}
+                  sx={carregando ? undefined : ANIMACAO_SURGIR}
                 >
-                  {tarefaDoDia && tarefaDoDia.tarefas.length > 0 ? (
+                  {carregando ? (
+                    Array.from(
+                      { length: PADRAO_ESQUELETO[diaIndex] },
+                      (_, i) => {
+                        const atraso = atrasoDia + 0.12 * (i + 1);
+
+                        return (
+                          <Box
+                            key={i}
+                            aria-hidden
+                            position={"relative"}
+                            flexShrink={0}
+                            p={3}
+                            pl={4}
+                            borderRadius={"12px"}
+                            overflow={"hidden"}
+                            bg={vidro.rowBg}
+                            border={"1px solid"}
+                            borderColor={vidro.hairline}
+                            _before={{
+                              content: '""',
+                              position: "absolute",
+                              left: 0,
+                              top: 0,
+                              bottom: 0,
+                              w: "3px",
+                              bg: vidro.hairline,
+                            }}
+                          >
+                            <HStack justify={"space-between"} gap={3}>
+                              <Esqueleto
+                                w={i % 2 ? "55%" : "75%"}
+                                h={"12px"}
+                                atraso={atraso}
+                              />
+                              <Esqueleto
+                                boxSize={"20px"}
+                                borderRadius={"full"}
+                                atraso={atraso}
+                              />
+                            </HStack>
+                            <Esqueleto
+                              mt={4}
+                              w={"56px"}
+                              h={"10px"}
+                              atraso={atraso}
+                            />
+                          </Box>
+                        );
+                      },
+                    )
+                  ) : tarefaDoDia && tarefaDoDia.tarefas.length > 0 ? (
                     tarefaDoDia.tarefas.map((tarefa) => (
                       <CardTarefa
                         key={tarefa.id}

@@ -2,15 +2,14 @@
 
 import {
   Box,
-  Center,
   Flex,
   Grid,
   HStack,
   Icon,
   IconButton,
-  Spinner,
   Stack,
   Text,
+  VisuallyHidden,
   useColorModeValue,
   useDisclosure,
   useToast,
@@ -30,12 +29,20 @@ import { useAuthContext } from "@/contexts/AuthContext";
 import { useQuery, useQueryClient } from "react-query";
 import { NotificacaoType, useNotifications } from "@/hooks/useNotifications";
 import { useGlassStyles } from "@/componnents/glass";
+import { ANIMACAO_SURGIR, Esqueleto } from "@/componnents/esqueleto";
 import { BotaoPilula, PainelVidro, RotuloSecao } from "@/componnents/glass-ui";
 import { ScrollBarcss } from "@/utils/scroll-bar-css";
 
 // Colunas compartilhadas entre o cabeçalho e as linhas da lista
-const COLUNAS_MD =
-  "minmax(0, 1.3fr) minmax(0, 1.6fr) 150px 190px 40px";
+// Larguras variadas das linhas-esqueleto, para não parecerem copiadas
+const LARGURAS_ESQUELETO = [
+  { titulo: "70%", descricao: "85%" },
+  { titulo: "55%", descricao: "65%" },
+  { titulo: "80%", descricao: "75%" },
+  { titulo: "60%", descricao: "55%" },
+];
+
+const COLUNAS_MD = "minmax(0, 1.3fr) minmax(0, 1.6fr) 150px 190px 40px";
 
 export default function Notificacoes() {
   const { user } = useAuthContext();
@@ -129,7 +136,12 @@ export default function Notificacoes() {
     onOpen();
   }
 
-  function chipCanal(icon: IconType, label: string, cor: string, fundo: string) {
+  function chipCanal(
+    icon: IconType,
+    label: string,
+    cor: string,
+    fundo: string,
+  ) {
     return (
       <HStack
         key={label}
@@ -267,9 +279,72 @@ export default function Notificacoes() {
 
           <Stack mt={{ base: 4, md: 2 }} gap={2}>
             {isLoading ? (
-              <Center py={16}>
-                <Spinner size={"lg"} />
-              </Center>
+              <>
+                <VisuallyHidden role="status">
+                  Carregando notificações
+                </VisuallyHidden>
+                {/* Linhas-esqueleto nas mesmas colunas; o brilho desce uma a uma */}
+                {LARGURAS_ESQUELETO.map((larguras, i) => {
+                  const atraso = 0.12 * i;
+
+                  return (
+                    <Grid
+                      key={i}
+                      aria-hidden
+                      templateColumns={{
+                        base: "minmax(0, 1fr) auto",
+                        md: COLUNAS_MD,
+                      }}
+                      templateAreas={{
+                        base: `"titulo acao" "descricao descricao" "quando canal"`,
+                        md: `"titulo descricao quando canal acao"`,
+                      }}
+                      columnGap={4}
+                      rowGap={3}
+                      alignItems={"center"}
+                      minH={"52px"}
+                      px={{ base: "12px", md: "15px" }}
+                      py={{ base: 3, md: 2 }}
+                      bg={vidro.rowBg}
+                      borderRadius={"10px"}
+                    >
+                      <Esqueleto
+                        gridArea={"titulo"}
+                        w={larguras.titulo}
+                        h={"14px"}
+                        atraso={atraso}
+                      />
+                      <Esqueleto
+                        gridArea={"descricao"}
+                        w={larguras.descricao}
+                        h={"10px"}
+                        atraso={atraso}
+                      />
+                      <Esqueleto
+                        gridArea={"quando"}
+                        w={"84px"}
+                        h={"12px"}
+                        atraso={atraso}
+                      />
+                      <Esqueleto
+                        gridArea={"canal"}
+                        justifySelf={{ base: "end", md: "start" }}
+                        w={"74px"}
+                        h={"22px"}
+                        borderRadius={"full"}
+                        atraso={atraso}
+                      />
+                      <Esqueleto
+                        gridArea={"acao"}
+                        justifySelf={"end"}
+                        boxSize={"28px"}
+                        borderRadius={"full"}
+                        atraso={atraso}
+                      />
+                    </Grid>
+                  );
+                })}
+              </>
             ) : notificacoes?.data && notificacoes.data.length > 0 ? (
               notificacoes.data.map((notificacao) => {
                 const recorrente = isRecurring(notificacao);
@@ -283,7 +358,10 @@ export default function Notificacoes() {
                 return (
                   <Grid
                     key={notificacao.id}
-                    templateColumns={{ base: "minmax(0, 1fr) auto", md: COLUNAS_MD }}
+                    templateColumns={{
+                      base: "minmax(0, 1fr) auto",
+                      md: COLUNAS_MD,
+                    }}
                     templateAreas={{
                       base: `"titulo acao" "descricao descricao" "quando canal"`,
                       md: `"titulo descricao quando canal acao"`,
@@ -298,6 +376,7 @@ export default function Notificacoes() {
                     borderRadius={"10px"}
                     transition={"background-color 0.2s ease"}
                     _hover={{ bg: vidro.rowBgHover }}
+                    sx={ANIMACAO_SURGIR}
                   >
                     <HStack gridArea={"titulo"} gap={2} minW={0}>
                       <Text
@@ -336,7 +415,11 @@ export default function Notificacoes() {
                       {notificacao.description}
                     </Text>
 
-                    <HStack gridArea={"quando"} gap={1.5} color={"text.primary"}>
+                    <HStack
+                      gridArea={"quando"}
+                      gap={1.5}
+                      color={"text.primary"}
+                    >
                       {recorrente && (
                         <Icon
                           as={MdRepeat}
@@ -347,7 +430,9 @@ export default function Notificacoes() {
                       )}
                       <Text
                         fontSize={"sm"}
-                        fontFamily={recorrente ? undefined : "var(--font-geist-mono)"}
+                        fontFamily={
+                          recorrente ? undefined : "var(--font-geist-mono)"
+                        }
                         sx={{ fontVariantNumeric: "tabular-nums" }}
                       >
                         {recorrente
