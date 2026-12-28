@@ -24,13 +24,13 @@ import {
   Icon,
   Image,
   Stack,
-  Switch,
   Text,
   useColorMode,
 } from "@chakra-ui/react";
 import { useAuthContext } from "@/contexts/AuthContext";
 import { ModuleKey, showModule } from "@/config/module-access";
 import { useGlassStyles } from "./glass";
+import { InterruptorTema } from "./interruptor-tema";
 
 const defaultPicture =
   "https://www.shutterstock.com/image-vector/default-avatar-profile-icon-social-600nw-1906669723.jpg";
@@ -350,12 +350,10 @@ export function MenuConteudo({ onNavigate }: Props) {
           >
             Modo escuro
           </Text>
-          <Switch
+          <InterruptorTema
             id="menu-modo-escuro"
-            colorScheme="blue"
             isChecked={colorMode === "dark"}
             onChange={toggleColorMode}
-            size="lg"
           />
         </Flex>
       </Flex>
