@@ -15,8 +15,6 @@ import { ModalRegistrarMovimento } from "@/componnents/financial/modal-registrar
 import { ModalConfirmarExclusaoMovimento } from "@/componnents/financial/modal-confirmar-exclusao-movimento";
 import {
   FaChevronDown,
-  FaChevronLeft,
-  FaChevronRight,
   FaChevronUp,
   FaFilter,
   FaPencilAlt,
@@ -34,34 +32,16 @@ import {
   Spinner,
   Stack,
   Text,
-  useColorModeValue,
   useToast,
 } from "@chakra-ui/react";
 import { useGlassStyles } from "@/componnents/glass";
 import { BotaoPilula, PainelVidro } from "@/componnents/glass-ui";
+import { Paginacao } from "@/componnents/paginacao";
 import { ScrollBarcss } from "@/utils/scroll-bar-css";
 
 // Colunas compartilhadas entre o cabeçalho e as linhas (desktop)
 const COLUNAS_LG =
   "minmax(0, 1.6fr) minmax(0, 1fr) 150px 110px 56px 80px";
-
-// Primeira, última, atual e vizinhas; "..." no lugar dos intervalos.
-function getPaginas(atual: number, total: number): (number | "...")[] {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
-
-  let inicio = Math.max(2, atual - 1);
-  let fim = Math.min(total - 1, atual + 1);
-  if (atual <= 2) fim = 3;
-  if (atual >= total - 1) inicio = total - 2;
-
-  const paginas: (number | "...")[] = [1];
-  if (inicio > 2) paginas.push("...");
-  for (let p = inicio; p <= fim; p++) paginas.push(p);
-  if (fim < total - 1) paginas.push("...");
-  paginas.push(total);
-
-  return paginas;
-}
 
 export default function Movimentacoes() {
   const toast = useToast();
@@ -106,10 +86,6 @@ export default function Movimentacoes() {
   });
 
   const totalPages = result?.data.pagination.totalPages ?? 1;
-  const pages = getPaginas(
-    result?.data.pagination.page ?? actualPage,
-    totalPages,
-  );
 
   async function handleDelete(
     id: number,
@@ -143,10 +119,7 @@ export default function Movimentacoes() {
 
 
   const vidro = useGlassStyles();
-  const textoAtivo = useColorModeValue("white", "#0B1220");
   const paginaAtual = result?.data.pagination.page ?? actualPage;
-  const naPrimeira = paginaAtual <= 1;
-  const naUltima = paginaAtual >= totalPages;
 
   // Filtros que restringem a lista (a ordenação não conta)
   const totalFiltros = [
@@ -164,17 +137,6 @@ export default function Movimentacoes() {
     letterSpacing: "0.14em",
     textTransform: "uppercase",
     color: vidro.textoSuave,
-  } as const;
-
-  const estiloSeta = {
-    size: "sm",
-    borderRadius: "full",
-    bg: vidro.rowBg,
-    border: "1px solid",
-    borderColor: vidro.hairline,
-    color: vidro.azul,
-    _hover: { bg: vidro.chipBg },
-    _active: { bg: vidro.chipBgHover },
   } as const;
 
   const filtrosAbertos = activeModal === "filtros";
@@ -399,71 +361,11 @@ export default function Movimentacoes() {
             )}
           </Stack>
 
-          {/* Paginação */}
-          {totalPages > 1 && (
-            <HStack
-              as="nav"
-              aria-label={"Paginação"}
-              justifyContent={"center"}
-              alignItems={"center"}
-              mt={6}
-              gap={1.5}
-              flexWrap={"wrap"}
-            >
-              <IconButton
-                aria-label={"Página anterior"}
-                icon={<Icon as={FaChevronLeft} boxSize="10px" />}
-                isDisabled={naPrimeira}
-                onClick={() => setActualPage(paginaAtual - 1)}
-                {...estiloSeta}
-              />
-              {pages.map((page, index) =>
-                page === "..." ? (
-                  <Text
-                    key={`reticencias-${index}`}
-                    w={"28px"}
-                    textAlign={"center"}
-                    color={vidro.textoSuave}
-                    aria-hidden
-                  >
-                    …
-                  </Text>
-                ) : (
-                  <Box
-                    key={page}
-                    as="button"
-                    type="button"
-                    aria-label={`Página ${page}`}
-                    aria-current={page === paginaAtual ? "page" : undefined}
-                    onClick={() => setActualPage(page)}
-                    boxSize={"32px"}
-                    borderRadius={"full"}
-                    bg={page === paginaAtual ? vidro.azul : "transparent"}
-                    color={page === paginaAtual ? textoAtivo : "text.primary"}
-                    fontSize={"sm"}
-                    fontWeight={page === paginaAtual ? "bold" : "medium"}
-                    fontFamily={"var(--font-geist-mono)"}
-                    transition={"background-color 0.15s ease"}
-                    _hover={page === paginaAtual ? undefined : { bg: vidro.chipBg }}
-                    _focusVisible={{
-                      outline: "2px solid",
-                      outlineColor: vidro.azul,
-                      outlineOffset: "2px",
-                    }}
-                  >
-                    {page}
-                  </Box>
-                ),
-              )}
-              <IconButton
-                aria-label={"Próxima página"}
-                icon={<Icon as={FaChevronRight} boxSize="10px" />}
-                isDisabled={naUltima}
-                onClick={() => setActualPage(paginaAtual + 1)}
-                {...estiloSeta}
-              />
-            </HStack>
-          )}
+          <Paginacao
+            paginaAtual={paginaAtual}
+            totalPaginas={totalPages}
+            onChange={setActualPage}
+          />
         </PainelVidro>
       </Flex>
 

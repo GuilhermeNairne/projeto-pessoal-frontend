@@ -8,6 +8,9 @@ import { MenuMobile } from "@/componnents/menu-mobile";
 import { RoleType } from "@/types/admin-types";
 import { FaPencil } from "react-icons/fa6";
 import { FaCheck, FaPlus, FaShieldAlt, FaTimes, FaTrash } from "react-icons/fa";
+import { IconType } from "react-icons";
+import { moduloDoPapel } from "@/config/module-access";
+import { modulesNav } from "@/config/modules-nav";
 import {
   Box,
   Center,
@@ -36,6 +39,12 @@ const COLUNAS = {
   base: "minmax(0, 1fr) auto",
   md: "minmax(0, 1fr) 140px 88px",
 };
+
+// Ícone do módulo que o papel libera; escudo para papéis sem módulo
+function iconeDoPapel(nome: string): IconType {
+  const modulo = moduloDoPapel(nome);
+  return modulesNav.find((m) => m.moduleKey === modulo)?.icon ?? FaShieldAlt;
+}
 
 export default function Papeis() {
   const toast = useToast();
@@ -301,7 +310,11 @@ export default function Papeis() {
                         borderRadius={"10px"}
                         bg={vidro.chipBg}
                       >
-                        <Icon as={FaShieldAlt} boxSize={"13px"} color={vidro.azul} />
+                        <Icon
+                          as={iconeDoPapel(role.name)}
+                          boxSize={"14px"}
+                          color={vidro.azul}
+                        />
                       </Flex>
 
                       {editando ? (

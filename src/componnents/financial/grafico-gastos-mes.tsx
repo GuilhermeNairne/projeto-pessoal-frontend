@@ -71,6 +71,11 @@ export function GraficoGastosMes({
       expensesGraphics(painelSelecionado ?? 0, mesAtual, anoAtual),
   });
 
+  // Do maior gasto para o menor, na rosca e na legenda (sem alterar o cache)
+  const categoriasOrdenadas = [...(expensesGraphicsData?.categories ?? [])].sort(
+    (a, b) => b.y - a.y,
+  );
+
   // Destaque e seleção só funcionam quando a API devolve o id das categorias
   // (evita destacar a categoria errada caso o front seja publicado antes do back-end)
   const permiteDestaque = !!expensesGraphicsData?.categories.every(
@@ -222,7 +227,7 @@ export function GraficoGastosMes({
                         ]
                       : undefined
                   }
-                  data={expensesGraphicsData?.categories}
+                  data={categoriasOrdenadas}
                 />
 
                 <Stack
@@ -288,7 +293,7 @@ export function GraficoGastosMes({
                 }}
               >
                 {expensesGraphicsData?.categories
-                  ? expensesGraphicsData.categories.map((item) => {
+                  ? categoriasOrdenadas.map((item) => {
                       const percentual = percentualDe(item.y);
                       const selecionada = categoriaSelecionada?.id === item.id;
 

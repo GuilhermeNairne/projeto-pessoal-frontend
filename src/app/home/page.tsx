@@ -18,7 +18,12 @@ import { useTarefas } from "@/hooks/useTarefas";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useAdmin } from "@/hooks/useAdmin";
 import { formatarValorBR } from "@/utils/convert-to-real";
-import { ModuleKey, hasModuleAccess } from "@/config/module-access";
+import { useTickets } from "@/hooks/useTickets";
+import {
+  MODULOS_LIVRES,
+  ModuleKey,
+  hasModuleAccess,
+} from "@/config/module-access";
 import { modulesNav } from "@/config/modules-nav";
 import {
   Box,
@@ -31,25 +36,36 @@ import {
   Text,
   useColorModeValue,
 } from "@chakra-ui/react";
-import { useGlassStyles } from "@/componnents/glass";
+import { GLASS_BLUR, useGlassStyles } from "@/componnents/glass";
 import { PainelVidro, RotuloSecao } from "@/componnents/glass-ui";
 import { ScrollBarcss } from "@/utils/scroll-bar-css";
 
-// Ação principal da página: pílula âmbar sólida
+// Ação principal da página: pílula âmbar translúcida
 function BotaoAmbar(props: ButtonProps) {
+  const fundo = useColorModeValue(
+    "rgba(245, 166, 35, 0.18)",
+    "rgba(245, 166, 35, 0.16)",
+  );
+  const borda = useColorModeValue("#C27A0E", "#B8740F");
+  const bordaHover = useColorModeValue("#A8690A", "#D08A1A");
+  const texto = useColorModeValue("#6B4206", "#F5A623");
+
   return (
     <Button
       h={"44px"}
       px={5}
       gap={2}
       borderRadius={"full"}
-      bg={"ambar"}
-      color={"#10182B"}
+      bg={fundo}
+      border={"1px solid"}
+      borderColor={borda}
+      color={texto}
+      backdropFilter={GLASS_BLUR}
       fontSize={"sm"}
       fontWeight={"bold"}
-      boxShadow={"0 6px 16px -8px rgba(245, 166, 35, 0.6)"}
-      _hover={{ bg: "#E39A1C" }}
-      _active={{ bg: "#D88A12" }}
+      transition={"background-color 0.2s ease, border-color 0.2s ease"}
+      _hover={{ bg: "rgba(245, 166, 35, 0.26)", borderColor: bordaHover }}
+      _active={{ bg: "rgba(245, 166, 35, 0.32)" }}
       {...props}
     />
   );
@@ -81,8 +97,15 @@ export default function Home() {
     .replace(/\./g, "")
     .toUpperCase();
 
-  const modulosDisponiveis = modulesNav.filter((item) =>
-    hasModuleAccess(user, item.moduleKey),
+  const isAdmin = hasModuleAccess(user, "admin");
+  const modulosDisponiveis = modulesNav
+    .filter((item) => hasModuleAccess(user, item.moduleKey))
+    .map((item) =>
+      isAdmin && item.versaoAdmin ? { ...item, ...item.versaoAdmin } : item,
+    );
+  // Módulos livres (ex.: Melhorias) não contam como permissão concedida
+  const semPermissoes = !modulosDisponiveis.some(
+    (item) => !MODULOS_LIVRES.includes(item.moduleKey),
   );
 
   const { listPanels } = usePanels();
@@ -126,15 +149,35 @@ export default function Home() {
     enabled: !!user?.id && hasModuleAccess(user, "admin"),
   });
 
+  // Admin: chamados pendentes de todos (abertos + em andamento);
+  // usuário: os próprios chamados. O total vem da paginação.
+  const { listMyTickets, listAllTickets } = useTickets();
+  const { data: totalChamados, isLoading: isLoadingChamados } = useQuery({
+    queryKey: ["tickets", "home", user?.id, isAdmin],
+    queryFn: async () => {
+      if (!isAdmin) {
+        const result = await listMyTickets({}, 1);
+        return result.data.pagination.total;
+      }
+
+      const pendentes = await Promise.all(
+        (["ABERTO", "EM_ANDAMENTO"] as const).map((status) =>
+          listAllTickets({ status }, 1),
+        ),
+      );
+      return pendentes.reduce(
+        (total, result) => total + result.data.pagination.total,
+        0,
+      );
+    },
+    enabled: !!user?.id,
+  });
+
 
   const vidro = useGlassStyles();
   const brilhoFrio = useColorModeValue(
     "none",
     "radial-gradient(closest-side, rgba(96, 140, 255, 0.18), transparent)",
-  );
-  const brilhoAmbar = useColorModeValue(
-    "none",
-    "radial-gradient(closest-side, rgba(245, 166, 35, 0.12), transparent)",
   );
 
   const saldoTotal =
@@ -168,6 +211,16 @@ export default function Home() {
           loading: isLoadingNotificacoes,
           valor: String(total),
           unidade: plural(total, "cadastrada", "cadastradas"),
+        };
+      }
+      case "melhorias": {
+        const total = totalChamados ?? 0;
+        return {
+          loading: isLoadingChamados,
+          valor: String(total),
+          unidade: isAdmin
+            ? plural(total, "pendente", "pendentes")
+            : plural(total, "chamado", "chamados"),
         };
       }
       case "admin": {
@@ -218,7 +271,7 @@ export default function Home() {
         overflow={"auto"}
         css={ScrollBarcss}
       >
-        {/* Brilhos suaves (só no modo escuro), recortados para não criar rolagem */}
+        {/* Brilho suave (só no modo escuro), recortado para não criar rolagem */}
         <Box
           position={"absolute"}
           inset={0}
@@ -234,14 +287,6 @@ export default function Home() {
             w={"520px"}
             h={"420px"}
             bgImage={brilhoFrio}
-          />
-          <Box
-            position={"absolute"}
-            bottom={"-140px"}
-            right={"-100px"}
-            w={"480px"}
-            h={"380px"}
-            bgImage={brilhoAmbar}
           />
         </Box>
 
@@ -286,7 +331,7 @@ export default function Home() {
 
           <Box h={"1px"} bg={vidro.hairline} mt={"24px"} mb={"28px"} />
 
-          {modulosDisponiveis.length === 0 ? (
+          {semPermissoes && (
             <Flex
               flexDir={"column"}
               alignItems={"center"}
@@ -320,9 +365,13 @@ export default function Home() {
                 Peça a um administrador para liberar seus módulos.
               </Text>
             </Flex>
-          ) : (
+          )}
+
+          {modulosDisponiveis.length > 0 && (
             <>
-              <RotuloSecao mb={"12px"}>Sistemas disponíveis</RotuloSecao>
+              <RotuloSecao mt={semPermissoes ? "28px" : 0} mb={"12px"}>
+                Sistemas disponíveis
+              </RotuloSecao>
 
               <Flex flexDir={"column"} gap={2.5}>
                 {modulosDisponiveis.map((item, index) => {
@@ -452,7 +501,12 @@ export default function Home() {
                   <RotuloSecao mt={"32px"} mb={"12px"}>
                     Ações rápidas
                   </RotuloSecao>
-                  <HStack spacing={3} flexWrap={"wrap"}>
+                  {/* No mobile, empilhados e com a largura do maior; lado a lado a partir de sm */}
+                  <Flex
+                    direction={{ base: "column", sm: "row" }}
+                    w={"fit-content"}
+                    gap={3}
+                  >
                     {hasModuleAccess(user, "financeiro") && (
                       <BotaoAmbar
                         leftIcon={<Icon as={GrTransaction} boxSize={"16px"} />}
@@ -471,7 +525,7 @@ export default function Home() {
                         Nova tarefa
                       </BotaoAmbar>
                     )}
-                  </HStack>
+                  </Flex>
                 </>
               )}
             </>
